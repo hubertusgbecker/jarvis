@@ -1,11 +1,13 @@
-// Implementation: SPEC_ACTOR_LISTTOOL, SPEC_ACTOR_CREATETOOL
-// Requirements: REQ_ACTOR_LISTTOOL, REQ_ACTOR_CREATETOOL
+// Implementation: DES_ACTOR_CREATETOOL
+// Requirements: REQ_ACTOR_CREATETOOL
 
 import * as fs from 'fs';
 import * as path from 'path';
 import * as vscode from 'vscode';
 import { ActorScanner } from './actorScanner';
-import { existingActorFolder, validateActorName, writeActorFiles } from './actorCreation';
+import { existingActorFolder, validateActorName, validateActorSummary, validateModel, validateWorktreeName, writeActorFiles, type ModelChoice } from './actorCreation';
+import { createGitWorktree, folderComparisonKey, listGitWorktrees, worktreeFolder } from './actorWorktree';
+import { canonicalAddress } from './actorScanner';
 import { ensureActorAgent } from './actorAgent';
 import { getWorkspaceRoot } from '../core/configPaths';
 
@@ -16,72 +18,79 @@ function toWorkspaceRelative(absPath: string): string {
     return path.relative(root, absPath).split(path.sep).join('/');
 }
 
-/** SPEC_ACTOR_LISTTOOL: pure projection of the Actor scanner, key `actors`. */
-export function createListActorsHandler(
-    actorScanner: ActorScanner,
-    log: Pick<vscode.LogOutputChannel, 'info'>,
-): (options: vscode.LanguageModelToolInvocationOptions<unknown>, token: vscode.CancellationToken) => Promise<vscode.LanguageModelToolResult> {
-    return async () => {
-        const actors = actorScanner.actors.map(actor => ({
-            name: actor.name,
-            summary: actor.summary,
-            agent: actor.name,
-            folder: actor.folder,
-            id: actor.id,
-        }));
-        log.info(`[ACTOR] listActors: ${actors.length} Actor(s)`);
-        return new vscode.LanguageModelToolResult([
-            new vscode.LanguageModelTextPart(JSON.stringify({ actors }))
-        ]);
-    };
-}
-
 export interface CreateActorHandlerDependencies {
     resolveActorsFolder(): string | undefined;
-    appendMessage(actorName: string, sender: string, text: string): void;
+    /** `actorAddress` is the canonical address of the receiving Actor. */
+    appendMessage(actorAddress: string, sender: string, text: string): void;
     reloadMessages(): void;
     actorScanner: ActorScanner;
     /** Opens the session for a freshly created Actor; failures are non-fatal. */
-    openActorSession(actorName: string): Promise<void>;
+    openActorSession(actorAddress: string): Promise<void>;
     /** Whether jarvis.actors.openSessionOnCreate is enabled. */
     openSessionOnCreate(): boolean;
+    /** The language models available now (DES_AUT_LISTMODELS); called only when a model is given. */
+    listModels(): Promise<ModelChoice[]>;
     log: Pick<vscode.LogOutputChannel, 'info' | 'warn'>;
 }
 
-/** SPEC_ACTOR_CREATETOOL: shared with `jarvis.newActor` via actorCreation.ts. */
+/** DES_ACTOR_CREATETOOL: shared with `jarvis.newActor` via actorCreation.ts. */
 export function createActorHandler(
     deps: CreateActorHandlerDependencies,
-): (options: vscode.LanguageModelToolInvocationOptions<any>, token: vscode.CancellationToken) => Promise<vscode.LanguageModelToolResult> {
+): (options: vscode.LanguageModelToolInvocationOptions<unknown>, token: vscode.CancellationToken) => Promise<vscode.LanguageModelToolResult> {
     return async (options) => {
-        const { name, summary, initialMessage } = options.input as {
-            name: string; summary?: string; initialMessage?: string;
+        const { name, summary, model, initialMessage, worktree: worktreeInput, createWorktree } = options.input as {
+            name: string; summary: string; model?: string; initialMessage?: string; worktree?: string; createWorktree?: boolean;
         };
+        const worktree = worktreeInput || undefined;
+        const address = canonicalAddress(name, worktree) ?? name;
 
         validateActorName(name);
+        validateActorSummary(summary);
+        if (createWorktree === true && !worktree) { throw new Error('invalid worktree: createWorktree needs a worktree'); }
 
         const actorsFolder = deps.resolveActorsFolder();
         if (!actorsFolder) { throw new Error('jarvis_createActor: no workspace open'); }
+        if (worktree) { await validateWorktreeName(worktree, actorsFolder); }
         await fs.promises.mkdir(actorsFolder, { recursive: true });
+
+        const root = getWorkspaceRoot();
+        let folderOfWorktree: string | undefined;
+        let worktreeExists = false;
+        if (worktree && root) {
+            folderOfWorktree = worktreeFolder(root, worktree);
+            const known = folderComparisonKey(folderOfWorktree);
+            worktreeExists = (await listGitWorktrees(root)).some(entry => folderComparisonKey(entry) === known);
+        }
 
         // REQ_ACTOR_CREATETOOL AC-7: rescan and refuse a name already carried by any Actor,
         // not only an existing target folder (REQ_ACTOR_SCHEMA AC-7).
-        const blockingFolder = await existingActorFolder(actorsFolder, name, deps.actorScanner);
+        const blockingFolder = await existingActorFolder(actorsFolder, name, deps.actorScanner, worktree);
         if (blockingFolder) {
-            deps.log.info(`[ACTOR] createActor: idempotent skip for "${name}"`);
+            deps.log.info(`[ACTOR] createActor: idempotent skip for "${address}"`);
             return new vscode.LanguageModelToolResult([
                 new vscode.LanguageModelTextPart(JSON.stringify({
                     created: false,
-                    reason: `actor "${name}" already exists; no action taken`,
+                    reason: `actor "${address}" already exists; no action taken`,
                     path: toWorkspaceRelative(blockingFolder),
                 }))
             ]);
         }
 
-        const targetPath = await writeActorFiles(actorsFolder, { name, summary });
-        await ensureActorAgent({ name, folder: targetPath });
+        // Thrown only after the "already exists" answer above, so a repeated call stays idempotent.
+        if (worktree && !worktreeExists && createWorktree !== true) {
+            throw new Error(`worktree not found: ${folderOfWorktree ?? worktree}`);
+        }
+
+        if (model) { await validateModel(model, deps.listModels); }
+
+        // The only place that runs git worktree add: every check that can refuse the call is behind us.
+        if (worktree && !worktreeExists && root && folderOfWorktree) { await createGitWorktree(root, folderOfWorktree); }
+
+        const targetPath = await writeActorFiles(actorsFolder, { name, summary, worktree });
+        await ensureActorAgent({ name: address, folder: targetPath, summary, model: model || undefined, worktree });
 
         if (initialMessage) {
-            deps.appendMessage(name, 'jarvis_createActor', initialMessage);
+            deps.appendMessage(address, 'jarvis_createActor', initialMessage);
             deps.reloadMessages();
         }
 
@@ -89,13 +98,13 @@ export function createActorHandler(
 
         if (deps.openSessionOnCreate()) {
             try {
-                await deps.openActorSession(name);
+                await deps.openActorSession(address);
             } catch (err) {
-                deps.log.warn(`[ACTOR] createActor: auto-open failed for "${name}": ${err}`);
+                deps.log.warn(`[ACTOR] createActor: auto-open failed for "${address}": ${err}`);
             }
         }
 
-        deps.log.info(`[ACTOR] createActor: created "${name}" at ${targetPath}`);
+        deps.log.info(`[ACTOR] createActor: created "${address}" at ${targetPath}`);
         return new vscode.LanguageModelToolResult([
             new vscode.LanguageModelTextPart(JSON.stringify({ created: true, path: toWorkspaceRelative(targetPath) }))
         ]);

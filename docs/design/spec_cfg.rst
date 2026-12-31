@@ -1,232 +1,27 @@
 Configuration Design Specifications
 =====================================
 
-.. spec:: VS Code Settings for Folder Paths and Scan Interval
-   :id: SPEC_CFG_SETTINGS
-   :status: deprecated
-   :links: REQ_CFG_FOLDERPATHS, REQ_CFG_SCANINTERVAL
-
-   **Superseded by:** ``SPEC_CFG_MANIFEST`` (settings-cleanup CR).
-
-   **Description:**
-   Add a ``contributes.configuration`` block to ``package.json``:
-
-   .. code-block:: json
-
-      {
-        "jarvis.projectsFolder": {
-          "type": "string",
-          "default": "",
-          "description": "Absolute path to the folder containing project YAML files."
-        },
-        "jarvis.eventsFolder": {
-          "type": "string",
-          "default": "",
-          "description": "Absolute path to the folder containing event YAML files."
-        },
-        "jarvis.scanInterval": {
-          "type": "number",
-          "default": 2,
-          "minimum": 0,
-          "description": "Background scan interval in minutes (0 = disabled)."
-        }
-      }
-
-   <!-- Implementation: SPEC_CFG_SETTINGS -->
-   <!-- Requirements: REQ_CFG_FOLDERPATHS, REQ_CFG_SCANINTERVAL -->
-
-
-.. spec:: Heartbeat Settings in package.json
-   :id: SPEC_CFG_HEARTBEATSETTINGS
-   :status: deprecated
-   :links: REQ_CFG_HEARTBEATPATH; REQ_CFG_HEARTBEATINTERVAL; REQ_CFG_MSGPATH
-
-   **Superseded by:** SPEC_CFG_MANIFEST, SPEC_CFG_PATHRESOLVER
-
-   **Description:**
-   Add configuration entries to the ``contributes.configuration`` block in
-   ``package.json`` and handle runtime changes.
-
-   **package.json additions**:
-
-   .. code-block:: json
-
-      {
-        "jarvis.heartbeatConfigFile": {
-          "type": "string",
-          "default": "",
-          "description": "Absolute path to heartbeat.yaml. Defaults to workspace storage if empty."
-        },
-        "jarvis.heartbeatInterval": {
-          "type": "number",
-          "default": 60,
-          "minimum": 10,
-          "description": "Heartbeat scheduler tick interval in seconds (minimum 10)."
-        },
-        "jarvis.messagesFile": {
-          "type": "string",
-          "default": "",
-          "description": "Absolute path to messages.json queue file. Defaults to extension storage if empty."
-        }
-      }
-
-   **Config path resolution** (in ``activateHeartbeat()``):
-
-   .. code-block:: typescript
-
-      function resolveConfigPath(
-        context: vscode.ExtensionContext
-      ): string {
-        const override = vscode.workspace
-          .getConfiguration('jarvis')
-          .get<string>('heartbeatConfigFile', '');
-        if (override) return override;
-        return vscode.Uri.joinPath(
-          context.storageUri!, 'heartbeat.yaml'
-        ).fsPath;
-      }
-
-   **Runtime change handler**:
-
-   .. code-block:: typescript
-
-      vscode.workspace.onDidChangeConfiguration(e => {
-        if (
-          e.affectsConfiguration('jarvis.heartbeatInterval') ||
-          e.affectsConfiguration('jarvis.heartbeatConfigFile')
-        ) {
-          scheduler.dispose();
-          scheduler.start(context);
-        }
-        if (e.affectsConfiguration('jarvis.messagesFile')) {
-          messageTreeProvider.reload();
-        }
-      });
-
-   **Message queue path resolution**:
-
-   .. code-block:: typescript
-
-      function resolveMessagesPath(
-        context: vscode.ExtensionContext
-      ): string {
-        const override = vscode.workspace
-          .getConfiguration('jarvis')
-          .get<string>('messagesFile', '');
-        if (override) return override;
-        return vscode.Uri.joinPath(
-          context.storageUri!, 'messages.json'
-        ).fsPath;
-      }
-
-
-.. spec:: Update Check Setting in package.json
-   :id: SPEC_CFG_UPDATECHECK
-   :status: deprecated
-   :links: REQ_CFG_UPDATECHECK
-
-   **Superseded by:** ``SPEC_CFG_MANIFEST`` (settings-cleanup CR —
-   ``jarvis.checkForUpdates`` now lives in the Updates group of the unified
-   manifest).
-
-   **Description:**
-   Add a boolean configuration entry to the ``contributes.configuration`` block
-   in ``package.json``.
-
-   **package.json addition:**
-
-   .. code-block:: json
-
-      {
-        "jarvis.checkForUpdates": {
-          "type": "boolean",
-          "default": true,
-          "description": "Check for new Jarvis releases on GitHub when the extension activates."
-        }
-      }
-
-   The setting is read once at activation time (see SPEC_REL_UPDATECOMMAND).
-   No runtime change handler is needed — the check only runs at startup.
-
-
-.. spec:: Grouped Settings Configuration in package.json
-   :id: SPEC_CFG_SETTINGSGROUPS
-   :status: deprecated
-   :links: REQ_CFG_SETTINGSGROUPS
-
-   **Superseded by:** ``SPEC_CFG_MANIFEST`` (settings-cleanup CR).
-
-   **Description:**
-   The ``contributes.configuration`` field in ``package.json`` SHALL be converted
-   from a single object to an array of objects, each representing one named settings
-   group. This produces sub-headings in the VS Code Settings UI under "Jarvis".
-
-   **package.json change** (``contributes.configuration``)::
-
-      [
-        {
-          "title": "Projects",
-          "properties": {
-            "jarvis.projectsFolder": { ... },
-            "jarvis.scanInterval": { ... }
-          }
-        },
-        {
-          "title": "Events",
-          "properties": {
-            "jarvis.eventsFolder": { ... }
-          }
-        },
-        {
-          "title": "Heartbeat",
-          "properties": {
-            "jarvis.heartbeatConfigFile": { ... },
-            "jarvis.heartbeatInterval": { ... }
-          }
-        },
-        {
-          "title": "Messages",
-          "properties": {
-            "jarvis.messagesFile": { ... }
-          }
-        },
-        {
-          "title": "MCP Server",
-          "properties": {
-            "jarvis.mcpPort": { ... },
-            "jarvis.mcpEnabled": { ... }
-          }
-        },
-        {
-          "title": "Updates",
-          "properties": {
-            "jarvis.checkForUpdates": { ... }
-          }
-        }
-      ]
-
-   **Constraints:**
-
-   * All existing setting keys, types, defaults, and descriptions remain unchanged
-   * The enclosing ``"configuration"`` value changes type from object to array
-   * No TypeScript / runtime code changes required
-   * Group titles are bare (e.g. ``"Projects"``, not ``"Jarvis: Projects"``) because
-     VS Code already shows the extension name as the parent section in the Settings UI
-
-
-.. spec:: settings-cleanup: Full Configuration Manifest (package.json)
-   :id: SPEC_CFG_MANIFEST
-   :status: approved
-   :links: REQ_CFG_TOGGLES; REQ_CFG_GROUPS; REQ_CFG_MCPDEFAULTOFF; REQ_CFG_RENAMES; REQ_CFG_FOLDERPATHS; REQ_CFG_SCANINTERVAL; REQ_ACTOR_INITPROMPT; REQ_ACTOR_CREATE; REQ_MSG_NOTIFICATION_TEMPLATE; SPEC_MSG_NOTIFICATION_RESOLVE
+.. design:: settings-cleanup: Full Configuration Manifest (package.json)
+   :id: DES_CFG_MANIFEST
+   :status: implemented
+   :details: REQ_CFG_TOGGLES; REQ_CFG_GROUPS; REQ_CFG_MCPDEFAULTOFF; REQ_CFG_RENAMES; REQ_CFG_FOLDERPATHS; REQ_CFG_SCANINTERVAL; REQ_ACTOR_INITPROMPT; REQ_ACTOR_CREATE; REQ_ACTOR_RECENTFILES
 
    **Description:**
    The complete core ``contributes.configuration`` array in
    ``packages/core/package.json``. Eight named groups in the order mandated by
    ``REQ_CFG_GROUPS``: Actors, Messages, Prompt Templates, Heartbeat,
-   Reminders, Gitignore, Updates, Hooks. Add-ons contribute their own groups
-   in their own manifests: PIM ("PIM", "Outlook", ``SPEC_PIM_*``), recorder
-   ("Jarvis Recorder"), MCP ("Jarvis MCP"), kanban ("Jarvis Kanban"),
-   syspilot ("Jarvis Syspilot").
+   Reminders, Resources, Gitignore, Updates. Add-ons contribute their own groups
+   in their own manifests: PIM Outlook COM ("Connection" and "Features" under
+   "Jarvis PIM Outlook COM", ``DES_OLK_SETTINGS``; ``enthali.jarvis-pim``
+   contributes the one group "Jarvis PIM" with ``jarvis.pim.defaultActor``,
+   ``jarvis.pim.calendar.visible``,
+   ``jarvis.pim.tasks.autoSaveDelaySeconds``,
+   ``jarvis.pim.tasks.visible``,
+   ``jarvis.pim.mail.quickSendUnreadText``,
+   ``jarvis.pim.mail.quickSendFlaggedText``,
+   ``jarvis.pim.tasks.quickSendUrgentText``, and
+   ``jarvis.pim.tasks.quickSendSoonText``), recorder ("Jarvis Recorder"), MCP
+   ("Jarvis MCP"), kanban ("Jarvis Kanban").
 
    .. code-block:: json
 
@@ -250,10 +45,36 @@ Configuration Design Specifications
               "minimum": 0,
               "description": "Background rescan interval for the Actors in minutes (0 = disabled)."
             },
-            "jarvis.actor.autoProvision": {
+            "jarvis.actor.provision.kernel": {
               "type": "boolean",
-              "default": false,
-              "description": "Automatically provision bundled actor instruction files into the workspace on activation. Default false — enable in workspaces that use Jarvis actors."
+              "default": true,
+              "description": "Provision jarvis-actor.kernel.instructions.md (Actor Kernel behavioral rules). Unchecking removes any Jarvis-managed copy."
+            },
+            "jarvis.actor.provision.memory": {
+              "type": "boolean",
+              "default": true,
+              "description": "Provision jarvis-actor.memory.instructions.md (Actor Memory Discipline rules). Unchecking removes any Jarvis-managed copy."
+            },
+            "jarvis.actor.provision.authoring": {
+              "type": "boolean",
+              "default": true,
+              "description": "Provision jarvis-actor.authoring.instructions.md (Actor Authoring Discipline rules). Unchecking removes any Jarvis-managed copy."
+            },
+            "jarvis.actor.provision.resources": {
+              "type": "boolean",
+              "default": true,
+              "description": "Provision jarvis-actor.resources.instructions.md (Resource Mutex rules; also requires jarvis.resources.enabled). Unchecking removes any Jarvis-managed copy."
+            },
+            "jarvis.actor.provision.buildingActorSkills": {
+              "type": "boolean",
+              "default": true,
+              "description": "Provision the jarvis-actor-building-actor-skills meta-skill into .github/skills/. Unchecking removes any Jarvis-managed copy."
+            },
+            "jarvis.provisioning.assets": {
+              "type": "object",
+              "default": {},
+              "additionalProperties": { "type": "boolean" },
+              "description": "Enable or disable individual provisioned instructions, skills, or entire asset namespaces (true = enabled, false = disabled). Keys are asset names (e.g. \"jarvis-actor.memory.instructions.md\", \"jarvis-actor-building-actor-skills\", \"jarvis-kanban.yaml.instructions.md\") or namespaces (e.g. \"jarvis-kanban\"). Setting an entry to false de-provisions manifest-owned copies unless overridden by a higher-precedence setting (an exact asset true overrides a namespace false); setting an entry to true restores copies whenever no higher-precedence setting disables them (module-level gates and per-asset provision.* checkboxes override both exact and namespace entries); removing a key falls back to the next applicable setting (enclosing namespace entry or default) and restores only when effective provisioning permits it."
             }
           }
         },
@@ -268,7 +89,27 @@ Configuration Design Specifications
             "jarvis.messages.logging": {
               "type": "boolean",
               "default": true,
-              "description": "When enabled, every queued message is also appended to the audit log at .jarvis/messages/log.json (append-only)."
+              "description": "When enabled, received messages, outgoing cross-workspace messages, and enabled activity sources are archived in .jarvis/messages/archive/ (used by Message Flow and Log Viewer)."
+            },
+            "jarvis.messages.logReminders": {
+              "type": "boolean",
+              "default": true,
+              "description": "When message logging is enabled, archive delivered Reminders in .jarvis/messages/archive/."
+            },
+            "jarvis.messages.logHeartbeats": {
+              "type": "boolean",
+              "default": true,
+              "description": "When message logging is enabled, archive delivered Heartbeats in .jarvis/messages/archive/."
+            },
+            "jarvis.messages.logUserPrompts": {
+              "type": "boolean",
+              "default": true,
+              "description": "When message logging is enabled, archive User prompts sent to an Actor's chat in .jarvis/messages/archive/ (metadata only unless jarvis.messages.logUserPromptContent is enabled)."
+            },
+            "jarvis.messages.logUserPromptContent": {
+              "type": "boolean",
+              "default": false,
+              "description": "Include prompt text when archiving User prompts (jarvis.messages.logUserPrompts). When false, User prompt entries are archived with empty text."
             }
           }
         },
@@ -280,14 +121,7 @@ Configuration Design Specifications
               "default": "",
               "editPresentation": "multilineText",
               "scope": "window",
-              "description": "Template for the initialization prompt sent to a new Actor chat session. Placeholders: ${name}, ${contextPath}. If empty, the built-in default is used."
-            },
-            "jarvis.messages.notificationTemplate": {
-              "type": "string",
-              "default": "",
-              "editPresentation": "multilineText",
-              "scope": "window",
-              "description": "Template for the auto-delivery notification stub. Placeholders: ${count}, ${destination}, ${sender}. If empty, the built-in English default is used. Scope: window."
+              "description": "Template for the start-up instruction sent to a new Actor chat. Placeholders: ${name}, ${contextPath}. If empty, the built-in default is used."
             }
           }
         },
@@ -298,6 +132,16 @@ Configuration Design Specifications
               "type": "boolean",
               "default": true,
               "description": "Enable the Heartbeat scheduler. When false, no Heartbeat tree view, scheduler, or tools are registered."
+            },
+            "jarvis.heartbeat.showInView": {
+              "type": "boolean",
+              "default": true,
+              "description": "Show the Heartbeat sidebar view. Display only — hiding the view does not disable Heartbeats or affect scheduling or delivery."
+            },
+            "jarvis.heartbeat.showInActorTree": {
+              "type": "boolean",
+              "default": true,
+              "description": "Show Heartbeats under each Actor's Automations node in the Actors tree. Display only — does not disable Heartbeats or affect scheduling or delivery."
             },
             "jarvis.heartbeatInterval": {
               "type": "number",
@@ -314,6 +158,36 @@ Configuration Design Specifications
               "type": "boolean",
               "default": true,
               "description": "Enable the Reminders sub-feature. Only effective when jarvis.messages.enabled is true. When false, no Reminders tree view or tools are registered."
+            },
+            "jarvis.reminders.showInView": {
+              "type": "boolean",
+              "default": true,
+              "description": "Show the Reminders sidebar view. Display only — hiding the view does not disable Reminders or affect scheduling or delivery."
+            },
+            "jarvis.reminders.showInActorTree": {
+              "type": "boolean",
+              "default": true,
+              "description": "Show Reminders under each Actor's Automations node in the Actors tree. Display only — does not disable Reminders or affect scheduling or delivery."
+            }
+          }
+        },
+        {
+          "title": "Resources",
+          "properties": {
+            "jarvis.resources.enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable the Resource Mutex feature. When false, no Resources tree view, commands, tools, or always-on resource instructions are registered or kept."
+            }
+          }
+        },
+        {
+          "title": "Resources",
+          "properties": {
+            "jarvis.resources.enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Enable the Resource Mutex feature. When false, no Resources tree view, commands, tools, or always-on resource instructions are registered or kept."
             }
           }
         },
@@ -343,50 +217,29 @@ Configuration Design Specifications
               "description": "Open the release notes in the editor the first time a newly installed Jarvis version runs. The command \"Jarvis: Show Release Notes\" works regardless of this setting."
             }
           }
-        },
-        {
-          "title": "Hooks",
-          "properties": {
-            "jarvis.hooks.autoInstall": {
-              "type": "boolean",
-              "default": true,
-              "scope": "resource",
-              "description": "When true (default), Jarvis auto-installs hook bridge files in .github/hooks/. Set to false to remove managed files and stop hook management."
-            },
-            "jarvis.touchedFiles.windowDays": {
-              "type": "number",
-              "default": 0,
-              "minimum": 0,
-              "description": "(0 = no limit) Rolling window in days; only files touched within this window are shown. Changing this takes effect immediately."
-            }
-          }
         }
       ]
 
    .. note::
-      Both ``jarvis.agentSession.initPromptTemplate`` and
-      ``jarvis.messages.notificationTemplate`` ship with the full verbatim
-      template text as their ``"default"`` in ``package.json`` (not empty
+      Both ``jarvis.agentSession.initPromptTemplate`` ships with the full verbatim
+      template text as its ``"default"`` in ``package.json`` (not empty
       string), so users see and edit the default directly in the Settings UI.
       The ``"default": ""`` shown above is a documentation shorthand. An empty
-      or whitespace-only value falls back to the built-in constant —
-      ``DEFAULT_INIT_PROMPT`` respectively ``DEFAULT_NOTIFICATION``, both in
-      ``packages/core/src/engine/sessions/injectPrompt.ts`` (see
-      ``SPEC_ACTOR_INITPROMPT`` and
-      ``SPEC_MSG_NOTIFICATION_RESOLVE``).
+      or whitespace-only value falls back to the built-in constant,
+      ``DEFAULT_INIT_PROMPT`` in
+      ``packages/core/src/engine/sessions/actorStartupPrompt.ts`` (see
+      ``DES_ACTOR_INITPROMPT``).
 
       **The declared default governs display, never behaviour**
-      (notification-template-empty-fallback CR, GH #56). Clearing the text
+      (GH #56). Clearing the text
       field in the Settings UI persists an explicit ``""`` at User scope; a
       persisted ``""`` shadows the ``package.json`` default, so
       ``getConfiguration().get()`` returns ``''`` and the ``get(key, '')``
       fallback argument does not fire either (the key exists). Only "Reset
-      Setting" removes the key. Every consumer of these two settings
+      Setting" removes the key. Every consumer of the setting
       therefore MUST apply its own trim-based fallback to the built-in
       constant — shipping the text in ``package.json`` is not a substitute
-      (``REQ_MSG_NOTIFICATION_TEMPLATE`` AC-8). Before GH #56 the note above
-      claimed a notification-template constant existed in ``extension.ts``;
-      it never did, and the notification path had no fallback at all.
+      (``REQ_ACTOR_INITPROMPT`` AC-3).
 
    **Updates group:** ``jarvis.checkForUpdates`` has no natural home in the
    other groups, and the group title is already user-meaningful.
@@ -395,19 +248,14 @@ Configuration Design Specifications
 
    * ``jarvis.mcpEnabled`` (replaced by ``jarvis.mcp.enabled``)
    * ``jarvis.outlookEnabled`` (replaced by ``jarvis.outlook.enabled``)
-   * ``jarvis.heartbeatConfigFile`` (replaced by fixed path; see SPEC_CFG_PATHRESOLVER)
-   * ``jarvis.messagesFile`` (replaced by fixed path; see SPEC_CFG_PATHRESOLVER)
-
-   **Supersedes:** SPEC_CFG_SETTINGS, SPEC_CFG_HEARTBEATSETTINGS,
-   SPEC_CFG_UPDATECHECK, SPEC_CFG_SETTINGSGROUPS
-   (those specs document the pre-CR state; they remain in the file as historical
-   record with ``status: deprecated``).
+   * ``jarvis.heartbeatConfigFile`` (replaced by fixed path; see DES_CFG_PATHRESOLVER)
+   * ``jarvis.messagesFile`` (replaced by fixed path; see DES_CFG_PATHRESOLVER)
 
 
-.. spec:: settings-cleanup: Central Path Resolver Module (configPaths.ts)
-   :id: SPEC_CFG_PATHRESOLVER
-   :status: approved
-   :links: REQ_CFG_FIXEDPATHS; REQ_CFG_FOLDERPATHS; REQ_CFG_MSGDIR; REQ_CFG_PATHSINGLESOURCE; REQ_CFG_IGNOREPATTERNS
+.. design:: settings-cleanup: Central Path Resolver Module (configPaths.ts)
+   :id: DES_CFG_PATHRESOLVER
+   :status: implemented
+   :details: REQ_CFG_FIXEDPATHS; REQ_CFG_FOLDERPATHS; REQ_CFG_MSGDIR; REQ_CFG_PATHSINGLESOURCE; REQ_CFG_IGNOREPATTERNS
 
    **(retire-legacy-actor-kinds amendment):** ``getActorsDir()`` resolves the
    ``jarvis.actors.folder`` setting (``REQ_CFG_FOLDERPATHS``) and replaces the
@@ -487,7 +335,19 @@ Configuration Design Specifications
         return dir;
       }
 
-      /** Returns <workspaceRoot>/.jarvis/messages/queue.json, or undefined. */
+      /** Returns <workspaceRoot>/.jarvis/messages/inbox, or undefined. */
+      export function getInboxDir(): string | undefined {
+        const dir = getMessagesDir();
+        return dir ? path.join(dir, 'inbox') : undefined;
+      }
+
+      /** Returns <workspaceRoot>/.jarvis/messages/archive, or undefined. */
+      export function getArchiveDir(): string | undefined {
+        const dir = getMessagesDir();
+        return dir ? path.join(dir, 'archive') : undefined;
+      }
+
+      /** Returns <workspaceRoot>/.jarvis/messages/queue.json (legacy, migration only), or undefined. */
       export function getMessagesPath(): string | undefined {
         const dir = getMessagesDir();
         return dir ? path.join(dir, 'queue.json') : undefined;
@@ -506,14 +366,20 @@ Configuration Design Specifications
         return dir ? path.join(dir, 'log.json') : undefined;
       }
 
-      /** Returns <workspaceRoot>/.jarvis/messages/autodelivery.json, or undefined. */
+      /** Returns <workspaceRoot>/.jarvis/messages/delivery-paused.json, or undefined. */
+      export function getDeliveryPausedPath(): string | undefined {
+        const dir = getMessagesDir();
+        return dir ? path.join(dir, 'delivery-paused.json') : undefined;
+      }
+
+      /** Returns <workspaceRoot>/.jarvis/messages/autodelivery.json (legacy opt-in, migration only), or undefined. */
       export function getAutoDeliveryPath(): string | undefined {
         const dir = getMessagesDir();
         return dir ? path.join(dir, 'autodelivery.json') : undefined;
       }
 
       /** (GH #59) Superseded flat paths, read-only, for migration — see
-       *  SPEC_CFG_STATEMIGRATION. Exposed so that no consumer reconstructs
+       *  DES_CFG_STATEMIGRATION. Exposed so that no consumer reconstructs
        *  them by hand (REQ_CFG_PATHSINGLESOURCE AC-2). */
       export function getLegacyMessagesPath(): string | undefined {
         const dir = getJarvisDir();
@@ -585,7 +451,7 @@ Configuration Design Specifications
        *
        * The list spans all Jarvis packages, not just core: core is the single
        * writer of the managed region (REQ_CFG_IGNOREBLOCK AC-10), so a path
-       * generated by flow, syspilot, recorder or kanban is declared here too.
+       * generated by flow, recorder or kanban is declared here too.
        */
       type Durability = 'transient' | 'durable';
 
@@ -595,10 +461,30 @@ Configuration Design Specifications
         { rel: '.jarvis/state/',             durability: 'transient' },
         { rel: '.jarvis/heartbeat.yaml',     durability: 'transient' },
         { rel: '.jarvis/reminders.yaml',     durability: 'transient' },
-        { rel: '.jarvis/syspilot-state.json', durability: 'transient' },
-        { rel: '.github/hooks/jarvis-*',     durability: 'transient' },
+        { rel: '.jarvis/resources.yaml',     durability: 'transient' },
+        { rel: '.jarvis/resourcelogs/',      durability: 'transient' },
+        { rel: 'jarvis-*',                   durability: 'transient' },   // files Jarvis generates into shared directories (REQ_MOD_ACTORRULES AC-2, REQ_RES_INSTRUCTIONS AC-4)
+        { rel: '!packages/*/assets/**',      durability: 'transient' },   // the asset sources of this repository stay tracked
         { rel: '.jarvis/actors/',            durability: 'durable' },
       ];
+
+      /** Resource mutex state and operation log paths (REQ_RES_STATE_LOG). */
+      export function getResourcesPath(): string | undefined {
+        const dir = getJarvisDir();
+        return dir ? path.join(dir, 'resources.yaml') : undefined;
+      }
+
+      export function getResourceLogsDir(): string | undefined {
+        const dir = getJarvisDir();
+        return dir ? path.join(dir, 'resourcelogs') : undefined;
+      }
+
+      export function ensureResourceLogsDir(): string | undefined {
+        const dir = getResourceLogsDir();
+        if (!dir) { return undefined; }
+        fs.mkdirSync(dir, { recursive: true });
+        return dir;
+      }
 
       /** (GH #60) The entries of the managed .gitignore region, in declaration
        *  order. Independent of whether a workspace is open — the region
@@ -632,8 +518,8 @@ Configuration Design Specifications
    An enumeration excludes whichever consumer is added next, and it does so
    silently.
 
-   **Packages that cannot import this module** (``flow``, ``syspilot`` ship as
-   separate extensions) SHALL mirror the getter they need in one place, marked
+   **Packages that cannot import this module** (``flow`` ships as
+   a separate extension) SHALL mirror the getter they need in one place, marked
    as mirroring ``configPaths``, so that a path change is traceable to every
    site that must follow it (``REQ_CFG_PATHSINGLESOURCE`` AC-4). Mirroring the
    getter is permitted; deriving one path from another is not.
@@ -669,10 +555,10 @@ Configuration Design Specifications
      workspace root would produce absolute paths that git cannot match.
 
 
-.. spec:: settings-cleanup: Feature Toggle Guards in activate()
-   :id: SPEC_CFG_TOGGLEGUARDS
+.. design:: settings-cleanup: Feature Toggle Guards in activate()
+   :id: DES_CFG_TOGGLEGUARDS
    :status: implemented
-   :links: REQ_CFG_TOGGLES
+   :details: REQ_CFG_TOGGLES
 
    **Description:**
    In ``src/extension.ts`` ``activate()``, each feature's setup block is
@@ -687,7 +573,7 @@ Configuration Design Specifications
         const cfg = vscode.workspace.getConfiguration('jarvis');
 
         // Actors have no toggle (REQ_CFG_TOGGLES): scanner, ACTORS view and
-        // Actor tools are always set up (SPEC_EXP_EXTENSION).
+        // Actor tools are always set up (DES_EXP_EXTENSION).
 
         if (cfg.get<boolean>('heartbeat.enabled', true)) {
           // create HeartbeatScheduler, register Heartbeat tree view
@@ -711,6 +597,18 @@ Configuration Design Specifications
           }
         }
 
+        if (cfg.get<boolean>('resources.enabled', true)) {
+          // create ResourceStore & ResourceTreeProvider, flush pending wake-ups
+          // register jarvisResources tree view & .jarvis/resources.yaml watcher
+          // register jarvis.forceReleaseResource & jarvis.removeResourceWaiter commands
+          // include createResourceTools(...) in AHP messagePath.tools
+          // provision jarvis-actor.resources.instructions.md (with jarvis.actor.autoProvision)
+          // sync jarvis-resources.catalog.instructions.md on scan / create / delete
+        } else {
+          // exclude jarvis-actor.resources.instructions.md from jarvis-actor provisioning
+          // remove any existing jarvis-resources.catalog.instructions.md in root & worktrees
+        }
+
         if (cfg.get<boolean>('mcp.enabled', false)) {
           // start embedded MCP server on jarvis.mcpPort
         }
@@ -725,17 +623,17 @@ Configuration Design Specifications
      Hot toggling (runtime de-registration) is deferred to CR 3
      (``tool-deregistration``).
    * The ``when``-clauses in ``contributes.views`` and ``contributes.menus``
-     SHALL also reflect the toggle state (see SPEC_CFG_VIEWGATING) so the UI
+     SHALL also reflect the toggle state (see DES_CFG_VIEWGATING) so the UI
      hides views and menu items even before the next reload.
    * The PIM feature (Categories, Tasks) and Outlook / Recording features are
      not governed by this spec's toggle guards; they retain their existing
-     ``jarvis.pim.showCategories`` and ``jarvis.recording.enabled`` guards.
+     ``jarvis.outlook.categories.enabled`` and ``jarvis.recording.enabled`` guards.
 
 
-.. spec:: settings-cleanup: View Gating via when-clauses
-   :id: SPEC_CFG_VIEWGATING
+.. design:: settings-cleanup: View Gating via when-clauses
+   :id: DES_CFG_VIEWGATING
    :status: implemented
-   :links: REQ_CFG_TOGGLES
+   :details: REQ_CFG_TOGGLES
 
    **Description:**
    The ``contributes.views`` and ``contributes.menus`` blocks in ``package.json``
@@ -755,32 +653,32 @@ Configuration Design Specifications
       * - ``jarvisMessages``
         - ``config.jarvis.messages.enabled == true``
       * - ``jarvisReminders``
-        - ``config.jarvis.messages.enabled == true && config.jarvis.reminders.enabled == true``
+        - ``config.jarvis.messages.enabled == true && config.jarvis.reminders.enabled == true && config.jarvis.reminders.showInView == true``
       * - ``jarvisHeartbeat``
-        - ``config.jarvis.heartbeat.enabled == true``
+        - ``config.jarvis.heartbeat.enabled == true && config.jarvis.heartbeat.showInView == true``
+      * - ``jarvisResources``
+        - ``config.jarvis.resources.enabled == true``
       * - ``jarvisCategories``
-        - ``config.jarvis.pim.showCategories == true && config.jarvis.outlook.enabled == true`` *(Categories currently has only Outlook as backend; gating on Outlook hides the view when no backend is available)*
+        - ``jarvis.pim.hasCategoryProviders`` *(provider-neutral PIM context key; see ``DES_PIM_CATVIEW`` and ``DES_PIM_API``)*
 
    **``contributes.menus`` items to update:**
 
-   * Any menu item currently gated on ``config.jarvis.messagesFile != ''`` SHALL
-     change its ``when`` clause to ``config.jarvis.messages.enabled == true``.
-   * Any menu item currently gated on ``config.jarvis.heartbeatConfigFile != ''``
-     SHALL change its ``when`` clause to ``config.jarvis.heartbeat.enabled == true``.
-
-   **Supersedes:** The ``when``-clause behaviour of the former feature-toggle
-   view spec (``config.jarvis.heartbeatConfigFile != ''`` and
-   ``config.jarvis.messagesFile != ''``; those conditions no longer apply after
-   the configurable paths are removed).
+   * A menu item of the Messages feature SHALL be gated on
+     ``config.jarvis.messages.enabled == true``.
+   * A menu item of the Heartbeat feature SHALL be gated on
+     ``config.jarvis.heartbeat.enabled == true``.
+   * No ``when`` clause tests a path setting: the runtime file paths are fixed
+     (``DES_CFG_PATHRESOLVER``), so a path setting holds no state that could
+     show or hide a view.
 
 
 Workspace File Layout & VCS Visibility
 --------------------------------------
 
-.. spec:: Jarvis-Owned Workspace Files and Ignore Patterns
-   :id: SPEC_CFG_WORKSPACEFILES
-   :status: implemented
-   :links: REQ_CFG_FILEPREFIX; REQ_CFG_FIXEDPATHS; REQ_CFG_MSGDIR; REQ_CFG_IGNOREPATTERNS; SPEC_HOOK_CONFIG
+.. design:: Jarvis-Owned Workspace Files and Ignore Patterns
+   :id: DES_CFG_WORKSPACEFILES
+   :status: approved
+   :details: REQ_CFG_FILEPREFIX; REQ_CFG_FIXEDPATHS; REQ_CFG_MSGDIR; REQ_CFG_IGNOREPATTERNS; REQ_CFG_HOOKCLEANUP
 
    **Description:**
    Jarvis writes generated files into the user's workspace. This section is the
@@ -801,11 +699,10 @@ Workspace File Layout & VCS Visibility
         - Exclusively Jarvis-owned
         - The directory itself
         - The transient paths within it *(GH #60 — see below)*
-      * - ``.github/hooks/``
-        - Shared — pinned by GitHub Copilot, open to other tools and to the
-          project's own hook files
+      * - Any directory Jarvis shares with another tool or the project
+        - Shared — open to other tools and to the project's own files
         - ``jarvis-`` filename prefix
-        - ``.github/hooks/jarvis-*``
+        - ``jarvis-*`` in that directory
 
    The mechanism follows from the ownership, not from preference. A directory
    Jarvis owns outright needs no per-file prefix inside it, because the
@@ -821,64 +718,18 @@ Workspace File Layout & VCS Visibility
    knowledge, the artefact the actor model exists to accumulate.
    Ignoring ``.jarvis/`` wholesale would withhold it from version control.
    The classification that decides this is declared once, in
-   ``SPEC_CFG_PATHRESOLVER``'s ``WORKSPACE_PATHS``, and drives both this table
-   and the maintained region (``SPEC_CFG_IGNOREMANAGER``).
-
-   **Generated files in** ``.github/hooks/``:
-
-   .. list-table::
-      :header-rows: 1
-      :widths: 30 45 25
-
-      * - File
-        - Role
-        - Lifecycle
-      * - ``jarvis-hooks.json``
-        - Hook event registration (SPEC_HOOK_CONFIG)
-        - Rewritten on each activation
-      * - ``jarvis-bridge.mjs``
-        - Event forwarder (SPEC_HOOK_BRIDGE)
-        - Rewritten on each activation
-      * - ``jarvis-port``
-        - Published listener port (SPEC_HOOK_INTAKE)
-        - Rewritten per activation, removed on deactivate
-
-   All three are **generated artifacts owned by the engine** — they are
-   re-written on activation to stay consistent with the engine version, and
-   carry no user-authored content. A consuming project therefore gains nothing
-   by tracking them, and tracking them produces churn on every activation.
-
-   **Recommended** ``.gitignore`` **entry for a consuming project:**
-
-   .. code-block:: text
-
-      # Jarvis-generated hook artifacts (regenerated on activation)
-      .github/hooks/jarvis-*
-
-   *(GH #60: from this change on, a consuming project no longer writes this
-   entry by hand \u2014 Jarvis maintains it, together with the transient*
-   ``.jarvis/`` *paths, inside a marked region;* ``SPEC_CFG_IGNOREMANAGER``\ *.
-   The entry is unchanged, only its author is.)*
-
-   **Why not ignore** ``.github/hooks/`` **wholesale.**
-   That is what this repository did before the ``jarvis-hook-file-prefix`` CR
-   (GH #58), and it is lossy in both directions: it hides hook files the
-   project itself may want to version, and it hides any other tool's
-   contributions to a directory GitHub Copilot pins and shares. Excluding a
-   shared directory to remove one tool's artifacts is a workaround for missing
-   attribution, not a layout decision. Once the artifacts are attributable by
-   name, the narrower pattern is strictly better and the directory stays
-   available to everyone.
+   ``DES_CFG_PATHRESOLVER``'s ``WORKSPACE_PATHS``, and drives both this table
+   and the maintained region (``DES_CFG_IGNOREMANAGER``).
 
    **Naming rule (the standing constraint).**
    Any file Jarvis generates into a directory it does not exclusively own is
    named with the ``jarvis-`` prefix (``REQ_CFG_FILEPREFIX`` AC-1). This binds
-   files added in future, which is the point: the convention was not absent
-   before GH #58 — ``jarvis-hooks.json`` already followed it — it was simply
-   not carried to the two files generated into the same directory later. A rule
-   that lives only in the filenames that happen to exist is re-broken by the
-   next file added; recording it here as a constraint on the *act of
-   generating* is what makes it hold.
+   files added in future, which is the point: a rule that lives only in the
+   filenames that happen to exist is re-broken by the next file added;
+   recording it here as a constraint on the *act of generating* is what makes
+   it hold. Jarvis generates no file into ``.github/hooks/`` any more; the files
+   that earlier versions generated there are removed
+   (``DES_CFG_HOOKCLEANUP``).
 
    **Scope note.** This section is written to serve the ``.jarvis/`` layout
    reorganisation (GH #59) as well. When that CR lands it extends the table
@@ -903,7 +754,7 @@ Workspace File Layout & VCS Visibility
         - —
         - durable — tracked
       * - ``.jarvis/state/``
-        - Engine-internal state (e.g. ``touched-files``)
+        - Engine-internal state (e.g. the release-notes marker)
         - —
         - transient — ignored
       * - ``.jarvis/logs/``
@@ -928,10 +779,6 @@ Workspace File Layout & VCS Visibility
         - transient — ignored
       * - ``.jarvis/reminders.yaml``
         - Pending reminders
-        - —
-        - transient — ignored
-      * - ``.jarvis/syspilot-state.json``
-        - syspilot local state (separate extension)
         - —
         - transient — ignored
 
@@ -965,7 +812,7 @@ Workspace File Layout & VCS Visibility
 
    **This repository's** ``.gitignore`` **after GH #60.**
    The entries above stop being hand-maintained. The root-level Jarvis entries
-   move into the marked region ``SPEC_CFG_IGNOREMANAGER`` writes:
+   move into the marked region ``DES_CFG_IGNOREMANAGER`` writes:
 
    .. code-block:: text
 
@@ -975,8 +822,8 @@ Workspace File Layout & VCS Visibility
       .jarvis/state/
       .jarvis/heartbeat.yaml
       .jarvis/reminders.yaml
-      .jarvis/syspilot-state.json
-      .github/hooks/jarvis-*
+      jarvis-*
+      !packages/*/assets/**
       # END JARVIS MANAGED
 
    The ``testdata/`` entries stay **outside** the region and remain
@@ -993,10 +840,80 @@ Workspace File Layout & VCS Visibility
    is the point of the change.*
 
 
-.. spec:: Loss-Free Relocation of Message Runtime State
-   :id: SPEC_CFG_STATEMIGRATION
+.. design:: Removal of Hook Files Left by Earlier Versions
+   :id: DES_CFG_HOOKCLEANUP
    :status: implemented
-   :links: REQ_CFG_STATEMIGRATION; REQ_CFG_MSGDIR; SPEC_CFG_PATHRESOLVER; SPEC_MSG_QUEUESTORE
+   :details: REQ_CFG_HOOKCLEANUP; REQ_CFG_FILEPREFIX
+   :links: DES_CFG_WORKSPACEFILES
+
+   **Description:**
+   One function, ``removeLegacyHookFiles(workspaceRoot, log)`` in
+   ``packages/core/src/engine/core/legacyHookFiles.ts``, removes the hook files
+   that earlier versions generated. ``activate()`` calls it once for the first
+   workspace folder when there is one; the call is not awaited on the path of the
+   rest of the activation, and a rejection is caught and logged. It replaces the
+   self-install, the teardown and the cleanup of superseded names of the removed
+   hook specifications.
+
+   **The closed list** (relative to the workspace root):
+
+   .. code-block:: text
+
+      .github/hooks/jarvis-hooks.json
+      .github/hooks/jarvis-bridge.mjs
+      .github/hooks/jarvis-port
+      .github/hooks/bridge.mjs
+      .github/hooks/port
+
+   **Algorithm:**
+
+   1. For each name of the list, remove the file with ``fs.promises.unlink``. An
+      absent file (``ENOENT``) is the normal case and is ignored without a log
+      entry.
+   2. Any other error is logged once at warn level with the relative path and the
+      message; the loop continues with the next name. The function never throws.
+   3. When at least one file was removed, one info line names the removed files.
+      A workspace that is already clean logs nothing.
+   4. The directory ``.github/hooks/`` and every other file in it stay.
+
+   **The list is explicit, never a pattern.** No wildcard, no extension test and
+   no "looks like Jarvis" test: the prefix rule attributes only files that Jarvis
+   generates, and a heuristic deletion in a directory that other tools share costs
+   more than a stale file.
+
+   **Ignore region and settings:** ``WORKSPACE_PATHS`` (``DES_CFG_PATHRESOLVER``)
+   keeps the generic entry ``jarvis-*`` with its asset exception
+   ``!packages/*/assets/**``: it marks the files that Jarvis generates into shared
+   directories, for example the provisioned instruction files
+   (``REQ_MOD_ACTORRULES`` AC-2), and is not specific to hooks. The setting ``jarvis.hooks.autoInstall``
+   and the setting ``jarvis.touchedFiles.windowDays`` are removed from the
+   manifest; a value that a user still has stored is ignored and is not migrated.
+
+   **Left on disk:** the folder ``.jarvis/state/touched-files/`` of the removed
+   touched-files function. It is transient, small and covered by the managed
+   region through ``.jarvis/state/``; no function reads it any more.
+
+   **Retirement:** the list is migration debt for workspaces that ran an earlier
+   version. It can be retired when no such installation is supported; that is a
+   decision of the Project Manager.
+
+   **Acceptance Criteria:**
+
+   * AC-1: With all five files present, the function removes all five and logs one
+     info line.
+   * AC-2: With none present, it removes nothing and logs nothing.
+   * AC-3: Another file in ``.github/hooks/`` and the directory itself remain.
+   * AC-4: A removal that fails with an error other than ``ENOENT`` is logged, the
+     remaining names are still tried, and the function resolves.
+   * AC-5: The manifest has no ``jarvis.hooks.*`` setting, and ``extension.ts``
+     starts no listener and writes no hook file (``REQ_CFG_HOOKCLEANUP`` AC-6).
+
+
+.. design:: Loss-Free Relocation of Message Runtime State
+   :id: DES_CFG_STATEMIGRATION
+   :status: implemented
+   :details: REQ_CFG_STATEMIGRATION; REQ_CFG_MSGDIR
+   :links: DES_CFG_PATHRESOLVER; DES_MSG_QUEUESTORE
 
    **Description:**
    The three message files move to ``.jarvis/messages/`` while workspaces
@@ -1006,14 +923,13 @@ Workspace File Layout & VCS Visibility
 
    **What rules out the two obvious mechanisms.**
 
-   A *one-time move at activation* is unavailable: ``core``, ``flow`` and
-   ``syspilot`` are separate extensions with no guaranteed activation order, so
+   A *one-time move at activation* is unavailable: ``core`` and ``flow`` are separate extensions with no guaranteed activation order, so
    there is no single point at which the move can be performed before anyone
    reads.
 
    A *fallback read* — "read the new path; if absent, read the old" — is
    likewise unsafe, and for a reason the activation-order argument does not
-   cover. Extensions are also upgraded independently, so an older ``syspilot``
+   cover. Extensions are also upgraded independently, so an older ``flow``
    may run beside a newer ``core`` for an unbounded period and keep writing
    ``messages.json``. Under fallback semantics, ``core`` creates
    ``messages/queue.json`` once, and from that moment the older writer's
@@ -1110,14 +1026,14 @@ Workspace File Layout & VCS Visibility
    only by an explicit decision in a future Change Document naming the release
    from which the flat paths are no longer read
    (``REQ_CFG_STATEMIGRATION`` AC-8). Until then this code looks dead and is
-   not — the same construction, and the same reason, as ``SPEC_HOOK_MIGRATE``
-   (GH #58).
+   not.
 
 
-.. spec:: Managed .gitignore Region
-   :id: SPEC_CFG_IGNOREMANAGER
+.. design:: Managed .gitignore Region
+   :id: DES_CFG_IGNOREMANAGER
    :status: implemented
-   :links: REQ_CFG_IGNOREBLOCK; REQ_CFG_IGNOREAUTOMANAGE; REQ_CFG_IGNOREPATTERNS; SPEC_CFG_PATHRESOLVER; SPEC_CFG_WORKSPACEFILES
+   :details: REQ_CFG_IGNOREBLOCK; REQ_CFG_IGNOREAUTOMANAGE; REQ_CFG_IGNOREPATTERNS; REQ_CFG_GROUPS
+   :links: DES_CFG_PATHRESOLVER; DES_CFG_WORKSPACEFILES; DES_CFG_MANIFEST
 
    **Description:**
    New module ``packages/core/src/engine/core/gitignoreManager.ts`` maintains a
@@ -1142,8 +1058,8 @@ Workspace File Layout & VCS Visibility
         }
       }
 
-   The setting is defined here rather than in ``SPEC_CFG_MANIFEST``, following
-   ``SPEC_HOOK_AUTOINST``. ``SPEC_CFG_MANIFEST`` is a snapshot of the manifest
+   The setting is defined here rather than in ``DES_CFG_MANIFEST``.
+   ``DES_CFG_MANIFEST`` is a snapshot of the manifest
    as of the ``settings-cleanup`` CR and has not tracked the monorepo split; see
    the note under *Group placement* below.
 
@@ -1253,11 +1169,11 @@ Workspace File Layout & VCS Visibility
    configuration requested, never as a standalone whole-file diff.
 
    **Which extension writes** (``REQ_CFG_IGNOREBLOCK`` AC-10). ``core`` only.
-   ``flow``, ``syspilot``, ``recorder`` and ``kanban`` activate in the same
+   ``flow``, ``recorder`` and ``kanban`` activate in the same
    workspace in no guaranteed order; two of them rewriting one file can
    interleave and leave it duplicated or truncated. They generate paths the
    region covers, so those paths are declared in ``core``'s ``WORKSPACE_PATHS``
-   (``SPEC_CFG_PATHRESOLVER``) — the coupling is deliberate and is the price of
+   (``DES_CFG_PATHRESOLVER``) — the coupling is deliberate and is the price of
    having a single writer. A package adding a generated path adds it there;
    there is no second list to keep in step.
 
@@ -1275,15 +1191,11 @@ Workspace File Layout & VCS Visibility
    setting and see nothing happen until the next window reload, and would
    reasonably conclude the setting does not work.
 
-   **Group placement.** The setting belongs in a ``Gitignore`` group in
-   ``contributes.configuration``. ``REQ_CFG_GROUPS`` fixes the groups at eleven
-   named titles in a fixed order and is ``:status: implemented``; the shipped
-   manifest already contributes ``Actors``, ``Prompt Templates`` and ``Hooks``
-   and omits five groups that moved to other packages at the monorepo split.
-   This design element does not assert conformance to ``REQ_CFG_GROUPS``,
-   because it cannot: the requirement describes a manifest that no longer
-   exists. Re-baselining it is escalated (CD L1 Decision 5), and the placement
-   above is what the group list should say once it is.
+   **Group placement.** The setting lives in the ``Gitignore`` group of
+   ``contributes.configuration``. The core manifest contributes exactly the
+   seven groups of ``REQ_CFG_GROUPS`` (Actors, Messages, Prompt Templates,
+   Heartbeat, Reminders, Gitignore, Updates), and ``DES_CFG_MANIFEST`` holds
+   the full array; add-on settings live in their own packages' manifests.
 
    **Design notes:**
 

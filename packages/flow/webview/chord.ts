@@ -1,16 +1,17 @@
-// Implementation: SPEC_FLOW_CHORDRENDER, SPEC_FLOW_TIMELENS, SPEC_FLOW_LOADMORE
+// Implementation: DES_FLOW_CHORDRENDER, DES_FLOW_TIMELENS, DES_FLOW_LOADMORE
 // Requirements: REQ_FLOW_CHORDVIEW, REQ_FLOW_TIMELENS, REQ_FLOW_LOADMORE
 // Bundled (esbuild, IIFE, D3 vendored via bundling — see ../webview-build.js)
 // into out/webview/chord.js and loaded by extension.ts's renderHtml().
 
 import * as d3 from 'd3';
 import type { FlowData, FlowEdge, FlowMessageEntry } from '../src/types';
+import { computeChordLayout, LABEL_GAP } from './chordLayout';
 
 declare function acquireVsCodeApi(): { postMessage(msg: unknown): void };
 
 const vscodeApi = acquireVsCodeApi();
 
-// SPEC_FLOW_TIMELENS: Message identity for anchoring
+// DES_FLOW_TIMELENS: Message identity for anchoring
 interface MessageIdentity { timestamp: string; sender: string; destination: string; }
 
 type LensHandle =
@@ -19,10 +20,11 @@ type LensHandle =
 
 interface LensState {
     start: LensHandle;
-    end: LensHandle; // end is always 'anchored' — never 'live'
+    end: Extract<LensHandle, { mode: 'anchored' }>; // end is always anchored — never live
 }
 
-const FADE_FLOOR = 0.05; // SPEC_FLOW_CHORDRENDER AC-4, was 0.15
+const FADE_FLOOR = 0.05; // DES_FLOW_CHORDRENDER AC-4, was 0.15
+const SAMPLE_MAX = 80;   // DES_FLOW_CHORDRENDER AC-5
 const root = document.getElementById('flow-root')!;
 root.innerHTML = `
   <div id="flow-empty" style="display:none;padding:16px;">
@@ -102,7 +104,7 @@ const loadMoreBtn = document.getElementById('load-more-btn') as HTMLButtonElemen
 let currentData: FlowData = { nodes: [], edges: [], entries: [] };
 let lensState: LensState = { start: { mode: 'live' }, end: { mode: 'anchored', id: { timestamp: '', sender: '', destination: '' } } };
 
-// SPEC_FLOW_TIMELENS: Rank 1 = last element of entries (most recent); rank grows toward index 0
+// DES_FLOW_TIMELENS: Rank 1 = last element of entries (most recent); rank grows toward index 0
 function rankOf(entries: FlowMessageEntry[], index: number): number {
     return entries.length - index;
 }
@@ -122,11 +124,11 @@ function currentWindow(entries: FlowMessageEntry[], lens: LensState): { startIdx
         startIdx = total - 1; // rank 1 = last element
     } else {
         startIdx = indexForIdentity(entries, lens.start.id);
-        if (startIdx === -1) { startIdx = total - 1; } // fallback (SPEC_FLOW_TIMELENS AC-4)
+        if (startIdx === -1) { startIdx = total - 1; } // fallback (DES_FLOW_TIMELENS AC-4)
     }
 
     endIdx = indexForIdentity(entries, lens.end.id);
-    if (endIdx === -1) { endIdx = 0; } // fallback to far edge (SPEC_FLOW_TIMELENS AC-4)
+    if (endIdx === -1) { endIdx = 0; } // fallback to far edge (DES_FLOW_TIMELENS AC-4)
 
     return {
         startIdx,
@@ -136,7 +138,7 @@ function currentWindow(entries: FlowMessageEntry[], lens: LensState): { startIdx
     };
 }
 
-// SPEC_FLOW_TIMELENS: Client-side re-aggregation of windowed subset
+// DES_FLOW_TIMELENS: Client-side re-aggregation of windowed subset
 function aggregateWindow(entries: FlowMessageEntry[], startIdx: number, endIdx: number): { nodes: string[]; edges: FlowEdge[] } {
     const nodeSet = new Set<string>();
     const groups = new Map<string, FlowEdge & { lastTime: number }>();
@@ -157,7 +159,7 @@ function aggregateWindow(entries: FlowMessageEntry[], startIdx: number, endIdx: 
                 count: 1,
                 firstTimestamp: entry.timestamp,
                 lastTimestamp: entry.timestamp,
-                sample: '', // no text in FlowMessageEntry
+                sample: entry.text ?? '',
                 lastTime: entryTime,
             });
             continue;
@@ -168,6 +170,7 @@ function aggregateWindow(entries: FlowMessageEntry[], startIdx: number, endIdx: 
         }
         if (entryTime >= existing.lastTime) {
             existing.lastTimestamp = entry.timestamp;
+            existing.sample = entry.text ?? '';
             existing.lastTime = entryTime;
         }
     }
@@ -176,7 +179,7 @@ function aggregateWindow(entries: FlowMessageEntry[], startIdx: number, endIdx: 
     return { nodes: Array.from(nodeSet), edges };
 }
 
-// SPEC_FLOW_CHORDRENDER: rank-based opacity, floor 0.05
+// DES_FLOW_CHORDRENDER: rank-based opacity, floor 0.05
 function opacityFor(rank: number, startRank: number, endRank: number): number {
     if (endRank === startRank) { return 1; }
     const t = (rank - startRank) / (endRank - startRank); // 0 at near edge, 1 at far edge
@@ -197,6 +200,43 @@ function themeColors(count: number): string[] {
 
 function truncate(text: string, max: number): string {
     return text.length > max ? text.slice(0, max) + '\u2026' : text;
+}
+
+function escapeHtml(text: string): string {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+let textMeasureContext: CanvasRenderingContext2D | undefined;
+let textMeasureProbe: SVGTextElement | undefined;
+function measureLabel(text: string): number {
+    if (textMeasureProbe === undefined && typeof document.createElementNS === 'function') {
+        const probe = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+        probe.setAttribute('font-size', '11px');
+        probe.setAttribute('visibility', 'hidden');
+        svgEl.appendChild(probe);
+        textMeasureProbe = probe;
+    }
+    if (textMeasureProbe) {
+        if (textMeasureProbe.parentNode !== svgEl) { svgEl.appendChild(textMeasureProbe); }
+        textMeasureProbe.textContent = text;
+        const computedLength = textMeasureProbe.getComputedTextLength?.() ?? 0;
+        const bboxWidth = textMeasureProbe.getBBox?.().width ?? 0;
+        if (computedLength > 0 || bboxWidth > 0) {
+            return Math.max(computedLength, bboxWidth);
+        }
+    }
+
+    const svgStyle = getComputedStyle(svgEl);
+    if (textMeasureContext === undefined && typeof document.createElement === 'function') {
+        textMeasureContext = document.createElement('canvas').getContext('2d') ?? undefined;
+    }
+    if (textMeasureContext) {
+        textMeasureContext.font = `${svgStyle.fontStyle || 'normal'} ${svgStyle.fontWeight || '400'} 11px ${svgStyle.fontFamily || 'sans-serif'}`;
+        const metrics = textMeasureContext.measureText(text);
+        const extent = (metrics.actualBoundingBoxLeft || 0) + (metrics.actualBoundingBoxRight || 0);
+        return Math.max(metrics.width, extent);
+    }
+    return text.length * 6.6;
 }
 
 function updateLensUI(): void {
@@ -241,15 +281,23 @@ function render(): void {
 
     const width = (svgEl.clientWidth || 600);
     const height = (svgEl.clientHeight || 500);
-    const outerRadius = Math.min(width, height) * 0.5 - 60;
-    const innerRadius = outerRadius - 20;
+    const chord = d3.chord().padAngle(0.05).sortSubgroups(d3.descending)(matrix);
+    const layout = computeChordLayout({
+        width,
+        height,
+        labels: nodes.map((text, i) => ({
+            text,
+            angle: (chord.groups[i].startAngle + chord.groups[i].endAngle) / 2,
+        })),
+        measureText: measureLabel,
+    });
+    const { outerRadius, innerRadius } = layout;
 
     const g = svg
         .attr('viewBox', `0 0 ${width} ${height}`)
         .append('g')
         .attr('transform', `translate(${width / 2},${height / 2})`);
 
-    const chord = d3.chord().padAngle(0.05).sortSubgroups(d3.descending)(matrix);
     const arcGen = d3.arc<d3.ChordGroup>().innerRadius(innerRadius).outerRadius(outerRadius);
     const ribbonGen = d3.ribbon<unknown, d3.Chord>().radius(innerRadius);
     const colors = themeColors(n);
@@ -295,7 +343,8 @@ function render(): void {
         tooltipEl.innerHTML =
             `<strong>${edge.source} \u2192 ${edge.target}</strong><br/>` +
             `count: ${edge.count}<br/>` +
-            `${edge.firstTimestamp} \u2013 ${edge.lastTimestamp}`;
+            `${edge.firstTimestamp} \u2013 ${edge.lastTimestamp}` +
+            (edge.sample ? `<br/>${escapeHtml(truncate(edge.sample, SAMPLE_MAX))}` : '');
     }).on('mouseleave', () => { tooltipEl.style.display = 'none'; });
 
     const group = g.append('g')
@@ -307,6 +356,22 @@ function render(): void {
         .attr('d', arcGen as never)
         .attr('fill', d => colors[d.index])
         .style('cursor', 'pointer')
+        .on('mousemove', (event: MouseEvent, d) => {
+            const name = nodes[d.index];
+            const touching = windowSlice.filter(e => e.sender === name || e.destination === name);
+            if (touching.length === 0) { return; }
+            const newest = touching.reduce((a, b) => (Date.parse(b.timestamp) >= Date.parse(a.timestamp) ? b : a));
+            const oldest = touching.reduce((a, b) => (Date.parse(b.timestamp) < Date.parse(a.timestamp) ? b : a));
+            tooltipEl.style.display = 'block';
+            tooltipEl.style.left = `${event.pageX + 12}px`;
+            tooltipEl.style.top = `${event.pageY + 12}px`;
+            tooltipEl.innerHTML =
+                `<strong>${escapeHtml(name)}</strong><br/>` +
+                `count: ${touching.length}<br/>` +
+                `${oldest.timestamp} \u2013 ${newest.timestamp}` +
+                (newest.text ? `<br/>${escapeHtml(truncate(newest.text, SAMPLE_MAX))}` : '');
+        })
+        .on('mouseleave', () => { tooltipEl.style.display = 'none'; })
         .on('click', (_event: MouseEvent, d) => {
             vscodeApi.postMessage({ type: 'actorClick', name: nodes[d.index] });
         });
@@ -317,62 +382,69 @@ function render(): void {
         .attr('transform', (d: d3.ChordGroup) => {
             const angle = (d.startAngle + d.endAngle) / 2;
             const flip = angle > Math.PI;
-            return `rotate(${(angle * 180 / Math.PI) - 90}) translate(${outerRadius + 8}) ${flip ? 'rotate(180)' : ''}`;
+            return `rotate(${(angle * 180 / Math.PI) - 90}) translate(${outerRadius + LABEL_GAP}) ${flip ? 'rotate(180)' : ''}`;
         })
         .attr('text-anchor', (d: d3.ChordGroup) => ((d.startAngle + d.endAngle) / 2 > Math.PI ? 'end' : 'start'))
-        .text(d => nodes[d.index])
+        .text(d => layout.labels[d.index].text)
         .attr('fill', 'var(--vscode-editor-foreground, #ccc)')
         .style('font-size', '11px');
 }
 
-// Lens handle drag interactions (SPEC_FLOW_TIMELENS)
-function setupLensDrag(slider: HTMLInputElement, isStartHandle: boolean): void {
+// Lens handle interactions (DES_FLOW_TIMELENS)
+function commitHandles(): void {
+    const entries = currentData.entries;
+    const identityAt = (rank: number): MessageIdentity | undefined => {
+        const e = entries[entries.length - rank];
+        return e ? { timestamp: e.timestamp, sender: e.sender, destination: e.destination } : undefined;
+    };
+    const startRank = Number(lensStartSlider.value);
+    const startId = identityAt(startRank);
+    const endId = identityAt(Number(lensEndSlider.value));
+    if (!startId || !endId) { return; }
+    lensState.start = startRank === 1 ? { mode: 'live' } : { mode: 'anchored', id: startId };
+    lensState.end = { mode: 'anchored', id: endId };
+    render();
+}
+
+function setupLensHandle(slider: HTMLInputElement, other: HTMLInputElement, isStartHandle: boolean): void {
     let isDragging = false;
 
-    const onInput = () => {
-        if (!isDragging) { return; }
+    slider.addEventListener('input', () => {
         const rank = Number(slider.value);
+        // The window never inverts: the other handle follows (DES_FLOW_TIMELENS AC-6)
+        if (isStartHandle ? rank > Number(other.value) : rank < Number(other.value)) {
+            other.value = slider.value;
+        }
+        if (!isDragging) { return; }
         const idx = currentData.entries.length - rank;
         if (idx < 0 || idx >= currentData.entries.length) { return; }
 
         dragTooltipEl.style.display = 'block';
         const rect = slider.getBoundingClientRect();
-        const percent = (rank - 1) / (Number(slider.max) - 1);
+        const percent = (rank - 1) / Math.max(1, Number(slider.max) - 1);
         dragTooltipEl.style.left = `${rect.left + rect.width * percent}px`;
         dragTooltipEl.style.top = `${rect.top - 24}px`;
         dragTooltipEl.textContent = currentData.entries[idx].timestamp;
-    };
+    });
 
     const onEnd = () => {
         if (!isDragging) { return; }
         isDragging = false;
         dragTooltipEl.style.display = 'none';
-
-        const rank = Number(slider.value);
-        const idx = currentData.entries.length - rank;
-        if (idx < 0 || idx >= currentData.entries.length) { return; }
-
-        const entry = currentData.entries[idx];
-        const id: MessageIdentity = { timestamp: entry.timestamp, sender: entry.sender, destination: entry.destination };
-
-        if (isStartHandle) {
-            lensState.start = rank === 1 ? { mode: 'live' } : { mode: 'anchored', id };
-        } else {
-            lensState.end = { mode: 'anchored', id };
-        }
-        render();
+        commitHandles();
     };
 
     slider.addEventListener('mousedown', () => { isDragging = true; });
-    slider.addEventListener('input', onInput);
     slider.addEventListener('mouseup', onEnd);
     slider.addEventListener('mouseleave', () => { if (isDragging) { onEnd(); } });
+    // Keyboard moves end with a change event and no mouse release (DES_FLOW_TIMELENS AC-7)
+    slider.addEventListener('change', () => { if (!isDragging) { commitHandles(); } });
 }
 
-setupLensDrag(lensStartSlider, true);
-setupLensDrag(lensEndSlider, false);
+setupLensHandle(lensStartSlider, lensEndSlider, true);
+setupLensHandle(lensEndSlider, lensStartSlider, false);
 
-// SPEC_FLOW_LOADMORE: "+30" button
+// DES_FLOW_LOADMORE: "+30" button
 loadMoreBtn.addEventListener('click', () => {
     vscodeApi.postMessage({ type: 'increaseCap' });
 });
@@ -380,8 +452,14 @@ loadMoreBtn.addEventListener('click', () => {
 window.addEventListener('message', (event: MessageEvent) => {
     const msg = event.data;
     if (msg?.type === 'data') {
+        if (msg.reset === true) {
+            lensState = {
+                start: { mode: 'live' },
+                end: { mode: 'anchored', id: { timestamp: '', sender: '', destination: '' } },
+            };
+        }
         currentData = msg.payload as FlowData;
-        // SPEC_FLOW_TIMELENS AC-5: Default lens state on first data (or re-initialize if entries were empty before)
+        // DES_FLOW_TIMELENS AC-5: Default lens state on first data (or re-initialize if entries were empty before)
         if (currentData.entries.length > 0 && lensState.end.id.timestamp === '') {
             const defaultEndIdx = Math.max(0, currentData.entries.length - 30);
             const endEntry = currentData.entries[defaultEndIdx];
@@ -393,3 +471,10 @@ window.addEventListener('message', (event: MessageEvent) => {
         render();
     }
 });
+
+window.addEventListener('resize', () => {
+    if (currentData.entries.length > 0) { render(); }
+});
+
+// DES_FLOW_WEBVIEW AC-10: the host sends no data before this, so no message can precede the listener above.
+vscodeApi.postMessage({ type: 'ready' });

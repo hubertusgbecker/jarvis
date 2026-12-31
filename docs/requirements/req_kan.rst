@@ -3,9 +3,9 @@ Kanban Requirements
 
 .. req:: Kanban Board YAML Schema
    :id: REQ_KAN_SCHEMA
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_BOARD
+   :implements: US_KAN_BOARD
 
    **Description:**
    The kanban board SHALL be defined by a YAML file conforming to a published
@@ -40,15 +40,14 @@ Kanban Requirements
      ``max(existing ids) + 1``.
    * AC-8: Item IDs SHALL never be reassigned or reused after deletion.
    * AC-9: (**kanban-yaml-comment-preservation CR, GH #53**) The board file is
-     a hand-authored, git-tracked artifact. Content that carries meaning to the
-     author but has no schema representation — comments, key order, and
-     per-node formatting style (flow vs. block sequences, string wrapping and
-     quoting) — is first-class file content. **Every** write path that modifies
-     an *existing* board file SHALL preserve it: the file SHALL change only
-     where the operation semantically changed it. This binds all current and
-     future writers (``REQ_KAN_UPDATE`` today; Phase 2 write-back and any later
-     editing surface), not only the write path where the defect was first
-     observed.
+     a hand-authored, git-tracked artifact. Comments carry meaning to the author
+     but have no schema representation, so they are first-class file content.
+     **Every** write path that modifies an *existing* board file SHALL preserve its
+     comments and the parsed values of untouched items: both change only where the
+     operation semantically changed them. Formatting is not promised: line folding
+     and line endings may change on a rewrite. This binds all current and future
+     writers (``REQ_KAN_UPDATE`` today; Phase 2 write-back and any later editing
+     surface), not only the write path where the defect was first observed.
 
      Creating a *new* board file (``REQ_KAN_CREATE``) is out of scope — there
      is no prior authored content to preserve.
@@ -56,19 +55,19 @@ Kanban Requirements
 
 .. req:: Kanban Board Renderer
    :id: REQ_KAN_RENDERER
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_BOARD
+   :implements: US_KAN_BOARD
 
    **Description:**
    The extension SHALL render a kanban board as a read-only webview panel,
-   visually consistent with the existing Message Flow and Message Log
-   webviews.
+   styled with VS Code theme colors consistent with the Calendar and Tasks
+   webviews (and the existing Message Flow and Message Log webviews).
 
    **Acceptance Criteria:**
 
-   * AC-1: The renderer SHALL display one column per ``status`` field option,
-     in the order defined in the YAML.
+   * AC-1: The renderer SHALL display one column per visible ``status`` field
+     option, in the order defined in the YAML.
    * AC-2: Each item SHALL appear as a card in the column matching its
      ``status`` value.
    * AC-3: Cards SHALL display the item ``name``. Labels, notes, and other
@@ -76,21 +75,55 @@ Kanban Requirements
    * AC-3a: (``kanban-skill-content`` CR) Values of declared ``text`` fields
      SHALL be rendered on the card, labelled with the field name so they are
      distinguishable from the unnamed built-in ``notes``.
-   * AC-4: The renderer SHALL support client-side filtering by label and by
-     single-select field values (e.g. ``priority:High``).
+   * AC-4: The renderer SHALL support client-side filtering by a plain text typed
+     into a filter bar. A card matches when the text, ignoring case, is part of its
+     id, name, a field value, a label or its notes; the text has no syntax, so
+     ``priority:High`` is searched as that literal text and does not select a field.
+     An empty filter SHALL show every card.
    * AC-5: The renderer SHALL be read-only — no drag-and-drop, no inline
      editing (Phase 1).
    * AC-6: Column header colors SHALL use the ``color`` property from the
      status field options when specified.
    * AC-7: The renderer SHALL use VS Code theme colors and be visually
-     consistent with the existing webviews.
+     consistent with the Calendar, Tasks, and existing webviews.
+   * AC-8: (``kanban-pinned-horizontal-scrollbar`` CR) The board SHALL fit the
+     height of its view, with or without lanes, so that no scrollbar of the
+     whole view appears: when the columns are wider than the view, the horizontal
+     scrollbar SHALL stay at the bottom edge of the view, and a column or lane
+     area taller than the remaining height SHALL scroll within itself.
+   * AC-9: (``kanban-filter-detail-sort`` CR) The renderer SHALL provide a
+     dynamic multi-select status column filter in the board header that lets
+     the user hide or show individual ``status`` options without modifying the
+     board file or sending host messages. All declared statuses start visible.
+     The filter SHALL apply to both standard column and swimlane views and
+     remain in memory only for the lifetime of the open webview (surviving
+     board refreshes). Newly added statuses in a refreshed board SHALL appear
+     visible by default. If every status is hidden, the renderer SHALL show a
+     clear empty-state message instead of blank space.
+   * AC-10: (``kanban-filter-detail-sort`` CR) The renderer SHALL provide a
+     sort order control in the board header to order cards by numeric ``id``
+     ascending or descending, defaulting to descending (newest first). Cards
+     without a numeric ``id`` SHALL appear after cards with a numeric ``id`` in
+     both directions, with ties preserving YAML order. The sort order SHALL
+     apply to both standard column and swimlane views without mutating board
+     data or writing to the board file.
+   * AC-11: (``kanban-filter-detail-sort`` CR) Clicking or keyboard-activating
+     a card SHALL open a read-only detail pane displaying the card's ``id``
+     (when present), full ``name``, ``status``, ``labels``, declared non-empty
+     field values, and full untruncated ``notes``. The card list preview keeps
+     its existing truncation rule. The detail pane SHALL match the Calendar and
+     Tasks visual style, scroll independently without breaking AC-8, close via
+     a close control, ``Escape``, or re-clicking the selected card, and stay
+     strictly read-only. If a board refresh updates the selected card, the pane
+     SHALL show the updated data; if the card is removed, the pane SHALL close.
 
 
 .. req:: Convention-Based Board Discovery
    :id: REQ_KAN_DISCOVER
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_DISCOVER; REQ_ENG_ACTORLIST
+   :implements: US_KAN_DISCOVER
+   :links: REQ_ENG_ACTORLIST
 
    **Description:**
    Kanban boards SHALL be discovered by convention: a board file in an Actor's
@@ -111,9 +144,9 @@ Kanban Requirements
 
 .. req:: Kanban Board UX Entry Points
    :id: REQ_KAN_UX
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_DISCOVER; US_KAN_BOARD
+   :implements: US_KAN_DISCOVER; US_KAN_BOARD
 
    **Description:**
    The extension SHALL provide two entry points for opening a kanban board:
@@ -135,9 +168,10 @@ Kanban Requirements
 
 .. req:: jarvis_createKanbanBoard Tool
    :id: REQ_KAN_CREATE
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_createKanbanBoard`` SHALL create a new kanban
@@ -168,9 +202,10 @@ Kanban Requirements
 
 .. req:: jarvis_verifyKanbanSchema Tool
    :id: REQ_KAN_VERIFY
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_verifyKanbanSchema`` SHALL read a board YAML file,
@@ -196,9 +231,10 @@ Kanban Requirements
 
 .. req:: jarvis_openKanbanBoard Tool
    :id: REQ_KAN_OPEN
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_RENDERER; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_RENDERER; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_openKanbanBoard`` SHALL open a kanban board in
@@ -209,16 +245,18 @@ Kanban Requirements
    * AC-1: The tool SHALL accept optional ``boardName`` and required
      ``ownerName`` parameters (same resolution as ``REQ_KAN_CREATE``).
    * AC-2: The tool SHALL open the resolved board file in the kanban
-     renderer webview.
+     renderer webview, in a side panel, and return
+     ``{ opened: true, path: "<absolutePath>" }``. A board that is already open
+     in a panel is brought to the front, not opened a second time.
    * AC-3: When the board file does not exist, the tool SHALL return
      ``{ error: "board not found" }``.
 
 
 .. req:: Kanban Module Integration
    :id: REQ_KAN_MODULE
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_BOARD; US_KAN_TOOLS
+   :implements: US_KAN_BOARD; US_KAN_TOOLS
 
    **Description:**
    The kanban module SHALL be a standalone package (``packages/kanban/``)
@@ -253,9 +291,10 @@ Kanban Requirements
 
 .. req:: jarvis_updateKanbanItem Tool
    :id: REQ_KAN_UPDATE
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_updateKanbanItem`` SHALL update a single item on
@@ -271,24 +310,18 @@ Kanban Requirements
    * AC-3: Owner resolution SHALL follow the uniform pattern
      (``REQ_KAN_CREATE`` AC-3/AC-4).
    * AC-4: On success, the tool SHALL return ``{ path, updated: true, itemId }``.
-     On item-not-found → ``{ error: "item not found", itemId }``.
+     On an unknown ``itemId`` → ``{ error: "item with id <itemId> not found" }``.
      On unknown owner → ``{ error: "actor unknown" }``.
    * AC-5: Item IDs SHALL never be reassigned or reused — the ``id`` field
      is immutable.
    * AC-6: (**kanban-yaml-comment-preservation CR, GH #53**) The tool SHALL
-     preserve everything in the board file that it did not semantically change,
-     per ``REQ_KAN_SCHEMA`` AC-9. Specifically: comments (header, standalone,
-     and inline) SHALL survive verbatim, and lines the update did not touch
-     SHALL NOT be reformatted. An update that changes one field SHALL produce a
-     diff confined to that field.
-   * AC-7: (**superseded by the** ``kanban-update-validation`` **CR**) This
-     criterion previously froze the tool's validation at "``status`` only,
-     exactly as before", which is what kept ``jarvis_updateKanbanItem`` outside
-     the shared write contract when that contract was introduced
-     (``kanban-management-tools`` finding F-1). It is replaced by AC-8 and AC-9.
-     Everything AC-7 froze other than validation — lookup by ``id``, the
-     immutable ``id`` (AC-5), and the ``board not found`` / ``item not found`` /
-     read / write error paths — remains unchanged.
+     preserve the comments of the board file (header, standalone, and inline) and
+     the parsed values of untouched items, per ``REQ_KAN_SCHEMA`` AC-9. Byte
+     identity and line endings are not promised. An update that changes one field
+     SHALL change only that field's parsed value.
+   * AC-7: Validation is the one of AC-8 and AC-9. It does not change the lookup
+     by ``id``, the immutable ``id`` (AC-5), or the ``board not found`` / item
+     not found / read / write error paths.
    * AC-8: (``kanban-update-validation`` CR) The tool SHALL validate the
      complete ``changes`` object against ``REQ_KAN_WRITEVALID`` before applying
      any change, not only its ``status`` key. Values under declared
@@ -302,14 +335,18 @@ Kanban Requirements
      already required this on every write path, and this tool was the exception.
    * AC-10: (``kanban-update-validation`` CR) Validation SHALL complete before
      the document is mutated, so a rejected update leaves the board file
-     byte-identical (``REQ_KAN_WRITEVALID``, ``SPEC_KAN_WRITEVALID`` AC-6).
+     byte-identical (``REQ_KAN_WRITEVALID``, ``DES_KAN_WRITEVALID`` AC-6).
+   * AC-11: (``kanban-tool-validation`` CR) The tool's published input schema
+     SHALL let a caller supply ``labels`` in ``changes`` as an array of strings
+     and every other key as a string. A schema that types every value as a string
+     makes the valid ``labels`` value impossible to send through the tool.
 
 
 .. req:: Kanban File Open
    :id: REQ_KAN_FILEOPEN
-   :status: draft
+   :status: implemented
    :priority: required
-   :links: US_KAN_DISCOVER; US_KAN_BOARD
+   :implements: US_KAN_DISCOVER; US_KAN_BOARD
 
    **Description:**
    Clicking a kanban YAML file in the Files tree (or any file explorer) SHALL
@@ -322,15 +359,111 @@ Kanban Requirements
    * AC-2: "Open as Text" SHALL be accessible via the editor title bar
      button when the kanban webview is active. Files tree context menu
      access is deferred to a separate CR.
-   * AC-3: Behavior SHALL be uniform with other kanban entry points (command
-     palette, tools).
+   * AC-3: The board opened from the Command Palette or by a tool SHALL be shown
+     by the same renderer, so it shows the same board. It opens as a side panel
+     and not as an editor of the file, so the title bar actions ("Open as Text",
+     ``REQ_KAN_REFRESH``) belong to the custom editor only.
+
+
+.. req:: Kanban Board Refresh Action
+   :id: REQ_KAN_REFRESH
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_BOARD
+   :links: REQ_KAN_FILEOPEN; REQ_KAN_RENDERER
+
+   **Description:**
+   The kanban custom editor (``REQ_KAN_FILEOPEN``) SHALL offer a Refresh action
+   that re-reads the board file and re-renders the board at once. The board
+   follows its file through change events (``DES_KAN_RENDERER`` AC-4); a tab
+   that has missed an update could until now only be closed and opened again
+   (GH #55).
+
+   **Acceptance Criteria:**
+
+   * AC-1: While a kanban custom editor is the active editor, its editor title bar
+     SHALL show a Refresh action next to "Open as Text"
+     (``REQ_KAN_FILEOPEN`` AC-2). No other editor SHALL show it, so that the
+     action is never offered where it has no board to act on.
+   * AC-2: Invoking Refresh SHALL re-read the board file from disk and render its
+     current contents, whether or not a change event for the file was seen.
+   * AC-3: Refresh SHALL NOT write to the board file.
+   * AC-4: Refresh SHALL keep the view state of the tab: the text filter, the lane
+     selection and the collapsed lanes (``REQ_KAN_LANES`` AC-8). It is a new
+     reading of the file, not a new tab.
+   * AC-5: Refresh SHALL act on the board file of the editor it is invoked from
+     and on no other open board.
+   * AC-6: When the file cannot be parsed, Refresh SHALL show the same parse error
+     as any other update of the board does.
+
+
+.. req:: Kanban Swimlanes
+   :id: REQ_KAN_LANES
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_LANES
+   :links: REQ_KAN_RENDERER
+
+   **Description:**
+   The board renderer SHALL offer a selector that groups the cards into
+   horizontal lanes crossing the status columns, by a declared single-select field
+   or by label. Lanes are a read-only view of the board: choosing one changes
+   what the tab shows and nothing else (``REQ_KAN_RENDERER`` AC-5). The
+   requirement applies to every webview that renders a board, whether opened as a
+   custom editor or from a command or tool.
+
+   **Acceptance Criteria:**
+
+   * AC-1: The board header SHALL carry a lane selector offering ``None``, every
+     declared ``single_select`` field other than ``status`` in declared order, and
+     ``Labels``. ``status`` is left out because its options already are the
+     columns. A board without another ``single_select`` field offers ``None``
+     and ``Labels``.
+   * AC-2: The initial selection SHALL be ``None``, and with ``None`` the board
+     SHALL render as ``REQ_KAN_RENDERER`` AC-1 and AC-2 specify.
+   * AC-3: With a field selected, there SHALL be one lane for each declared option
+     of that field, in declared order, and a card SHALL be placed in the lane of
+     its value. A card with no value, or with a value that is not a declared
+     option, SHALL be placed in a lane named ``Uncategorized`` after the option
+     lanes, so that no card disappears: the board file is edited by hand and
+     such values occur (``jarvis_verifyKanbanSchema`` reports them).
+   * AC-4: With ``Labels`` selected, there SHALL be one lane for each label that a
+     shown card carries, ordered by name by Unicode code point
+     (``REQ_KAN_FILTERVALUES`` AC-4), and a card SHALL appear in the lane of every
+     label it carries. A card without a label (entries that are not text do not
+     count as labels) SHALL be placed in a lane named ``Unlabelled`` after the
+     label lanes.
+   * AC-5: Every lane SHALL show its name and the number of cards it shows, and
+     SHALL show the cards of each status column in a cell under that column, drawn
+     as the cards of ``REQ_KAN_RENDERER`` AC-3 and AC-3a. A lane SHALL be
+     collapsible; a collapsed lane shows its header only.
+   * AC-6: The status column headers SHALL be shown once above all visible
+     lanes for visible status options (``REQ_KAN_RENDERER`` AC-9), each with
+     the number of distinct cards the column holds. A card that appears in several
+     lanes SHALL count once, because the sum over the lanes would report three
+     cards for a column that holds one.
+   * AC-7: The lanes of the options of a selected field SHALL always be shown, also
+     when empty, because the declared options are the structure of that field. A
+     label lane, ``Uncategorized`` and ``Unlabelled`` SHALL be shown only while at
+     least one card passing the text filter and belonging to a visible status
+     column belongs to it. The text filter (``REQ_KAN_RENDERER`` AC-4) and status
+     visibility filter (``REQ_KAN_RENDERER`` AC-9) apply first, then the cards
+     are placed in lanes and ordered per ``REQ_KAN_RENDERER`` AC-10.
+   * AC-8: The selection and the collapsed lanes SHALL be kept in the open tab only:
+     they SHALL survive a refresh and every update of the board from its file, and
+     SHALL be gone when the board is opened again. They SHALL NOT be written to the
+     board file or to any other storage. When a re-read board no longer declares the
+     selected field, the selection SHALL fall back to ``None``.
+   * AC-9: Choosing, collapsing or expanding a lane SHALL NOT write to the board
+     file.
 
 
 .. req:: Freeform Text Field Type
    :id: REQ_KAN_TEXTFIELD
    :status: approved
    :priority: required
-   :links: US_KAN_TEXTFIELD; REQ_KAN_SCHEMA
+   :implements: US_KAN_TEXTFIELD
+   :links: REQ_KAN_SCHEMA
 
    **Description:**
    A board SHALL be able to declare a field of type ``text`` in ``fields[]``,
@@ -360,7 +493,8 @@ Kanban Requirements
    :id: REQ_KAN_WRITEVALID
    :status: approved
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_KAN_VERIFY
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_KAN_VERIFY
 
    **Description:**
    Every tool that writes item values to a board SHALL apply the same value
@@ -401,15 +535,21 @@ Kanban Requirements
      (``REQ_KAN_UPDATE`` AC-4).
    * AC-6: (``kanban-update-validation`` CR) Every tool named in "Applicable
      tools" SHALL reach these rules through the one shared helper
-     (``SPEC_KAN_WRITEVALID``), not through its own copy. A second
+     (``DES_KAN_WRITEVALID``), not through its own copy. A second
      implementation would be free to diverge without failing any AC of its own.
+   * AC-7: (``kanban-tool-validation`` CR) A ``labels`` value written by an
+     applicable tool SHALL be an array of strings, else the tool SHALL return an
+     error naming ``labels`` and the expected shape and write nothing. The board
+     schema already requires this shape (``kanban.schema.json``); checking it at
+     the write stops a board that verify rejects from being produced.
 
 
 .. req:: jarvis_addKanbanItem Tool
    :id: REQ_KAN_ADD
-   :status: implemented
+   :status: approved
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_KAN_WRITEVALID; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_KAN_WRITEVALID; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_addKanbanItem`` SHALL append a new item to a kanban
@@ -418,8 +558,10 @@ Kanban Requirements
    **Acceptance Criteria:**
 
    * AC-1: The tool SHALL accept ``name`` (required string) and optional
-     ``status``, ``labels``, ``notes``, further declared-field values, plus
-     optional ``boardName`` and required ``ownerName``.
+     ``status``, ``labels``, ``notes``, plus optional ``boardName`` and required
+     ``ownerName``. Declared-field values SHALL be passed under ``fields``, an
+     object that maps each declared field name to a string. They are not accepted
+     as top-level keys.
    * AC-2: Owner and board resolution SHALL follow the uniform pattern
      (``REQ_KAN_CREATE`` AC-3/AC-4; board not found → ``{ error: "board not
      found" }``).
@@ -428,7 +570,10 @@ Kanban Requirements
      ``nextId`` is absent, it SHALL be derived as ``max(existing ids) + 1``
      (or ``1`` on an empty board) per ``REQ_KAN_SCHEMA`` AC-7, and written.
    * AC-4: A caller-supplied ``id`` SHALL be rejected
-     (``REQ_KAN_WRITEVALID`` AC-4) — ids are assigned, never chosen.
+     (``REQ_KAN_WRITEVALID`` AC-4) — ids are assigned, never chosen. The error
+     SHALL say that ids are auto-assigned, whether ``id`` arrives as a top-level
+     parameter or inside ``fields``; it SHALL NOT direct the caller to supply
+     ``id`` as a top-level parameter (``kanban-tool-validation`` CR).
    * AC-5: When ``status`` is omitted, it SHALL default to the first declared
      option of the ``status`` field.
    * AC-6: All provided values SHALL be validated per ``REQ_KAN_WRITEVALID``.
@@ -441,7 +586,8 @@ Kanban Requirements
    :id: REQ_KAN_DELETE
    :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_deleteKanbanItem`` SHALL remove a single item from a
@@ -460,29 +606,35 @@ Kanban Requirements
    * AC-5: On success the tool SHALL return ``{ path, deleted: true, itemId }``.
    * AC-6: The write SHALL preserve unrelated file content per
      ``REQ_KAN_SCHEMA`` AC-9.
+   * AC-7: The write SHALL keep the parsed values of every untouched item
+     unchanged. Byte identity of the file is not promised for arbitrary YAML.
 
 
 .. req:: jarvis_listKanbanItems Tool
    :id: REQ_KAN_LIST
    :status: implemented
    :priority: required
-   :links: US_KAN_QUERY; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_QUERY
+   :links: REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_listKanbanItems`` SHALL return a filtered, compact
-   projection of a board's items. It is a read-only tool.
+   projection of a board's items and, when asked, the full contents of the
+   matching items. It is a read-only tool.
 
    **Acceptance Criteria:**
 
-   * AC-1: The tool SHALL accept optional ``status`` and ``labels`` filters,
-     plus optional ``boardName`` and required ``ownerName``.
-   * AC-2: When both filters are given they SHALL be AND-combined. An item
+   * AC-1: The tool SHALL accept optional ``status`` and ``labels`` filters, an
+     optional ``fields`` filter (AC-12), plus optional ``boardName``, optional
+     ``details`` (AC-9) and required ``ownerName``.
+   * AC-2: When several filters are given they SHALL be AND-combined. An item
      matches the ``labels`` filter when it carries **every** requested label.
    * AC-3: When no filter is given, all items SHALL be returned — still as the
-     compact projection.
-   * AC-4: Each returned item SHALL carry exactly ``id``, ``name``, ``status``
-     and ``labels`` (``US_KAN_QUERY`` AC-2). Notes and declared-field values
-     SHALL be omitted; a caller needing them reads the item by ``id``.
+     compact projection, unless ``details`` is requested (AC-9).
+   * AC-4: Unless ``details`` is requested (AC-9), each returned item SHALL carry
+     exactly ``id``, ``name``, ``status`` and ``labels`` (``US_KAN_QUERY`` AC-2).
+     Notes and declared-field values SHALL be omitted; a caller needing them
+     requests ``details`` (AC-9).
    * AC-5: A filter matching no item SHALL return an empty list, not an error
      (``US_KAN_QUERY`` AC-5).
    * AC-6: A ``status`` filter value matching no declared option SHALL return
@@ -492,13 +644,102 @@ Kanban Requirements
    * AC-7: The tool SHALL NOT modify the board file.
    * AC-8: On success the tool SHALL return
      ``{ path, count, items: [...] }``.
+   * AC-9: The tool SHALL accept an optional boolean ``details``. Only ``true``
+     requests the full contents; absent or ``false`` leaves the compact
+     projection of AC-4. Any other value, ``null`` included, SHALL return the error
+     ``{ error: "details must be true or false" }`` and no items, as AC-6 does for
+     ``status``. With ``details: true`` each returned item SHALL carry
+     ``id``, ``name``, ``status`` and ``labels`` (an empty list when the card has
+     none) and every other field the card has, notes and declared-field values
+     included (``US_KAN_QUERY`` AC-6).
+   * AC-10: ``details`` SHALL change only what each item carries: which items
+     match, ``count`` and the response shape of AC-8 are the same with and
+     without it, and the filters of AC-2 and AC-6 behave the same.
+   * AC-11: (``kanban-tool-validation`` CR) ``labels`` of a returned item, in both
+     shapes, SHALL hold only the string entries of the card's ``labels`` list;
+     entries that are not strings SHALL be omitted without an error. The labels
+     returned for a card are the labels ``jarvis_listKanbanFilterValues`` counts
+     for it, so every label a result shows can be used as a filter.
+   * AC-12: (``kanban-swimlanes-and-filters`` CR) ``fields`` SHALL be an object
+     whose keys are declared field names and whose values are strings, and an
+     item SHALL match only when it matches every entry. The key ``status`` is not
+     accepted here because ``status`` has its own filter. A ``fields`` value that
+     is not such an object, a key that is not the name of a declared
+     ``single_select`` or ``text`` field other than ``status``, and a value that is
+     not a string SHALL return an error that names the offending key and lists the
+     fields the filter accepts, rather than an empty list, for the reason of AC-6.
+   * AC-13: (``kanban-swimlanes-and-filters`` CR) For a ``single_select`` field, an
+     item SHALL match when its value equals the requested string exactly, case and
+     spaces significant. A requested string that is not a declared option SHALL
+     return an error naming the valid options, as AC-6 does for ``status``.
+   * AC-14: (``kanban-swimlanes-and-filters`` CR) For a ``text`` field, an item
+     SHALL match when its value contains the requested string, ignoring case. An
+     item without a value for the field does not match. An empty requested string
+     SHALL return an error, because it would match every card that has the field and
+     tell the caller nothing. A text value is free text that
+     ``jarvis_listKanbanFilterValues`` cannot enumerate, so a caller can only match
+     part of it.
+   * AC-15: (``kanban-cleanup`` CR) An empty ``fields`` object, ``{}``, SHALL behave
+     as if ``fields`` were absent: it names no filter, so it adds no constraint and
+     returns no error. It is still an object, so AC-12 does not refuse it.
+
+
+.. req:: jarvis_listKanbanFilterValues Tool
+   :id: REQ_KAN_FILTERVALUES
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_QUERY
+   :links: REQ_ACTOR_WHOAMI
+
+   **Description:**
+   An LM+MCP tool ``jarvis_listKanbanFilterValues`` SHALL return the values a
+   caller can use as filters of ``jarvis_listKanbanItems``, with the number of
+   cards for each, and no card content. It is a read-only tool.
+
+   **Acceptance Criteria:**
+
+   * AC-1: The tool SHALL accept an optional ``boardName`` and a required
+     ``ownerName``, resolved as for ``jarvis_listKanbanItems`` (``REQ_KAN_LIST``
+     AC-1).
+   * AC-2: On success the tool SHALL return
+     ``{ path, statuses: [{ name, count }], fields: [{ name, options: [{ name, count }] }], labels: [{ name, count }] }``.
+   * AC-3: ``statuses`` SHALL hold every option declared for the board's
+     ``status`` field, in the declared order, including options no card has
+     (``count: 0``); ``count`` is the number of cards with that status. A board
+     without a ``status`` field SHALL return an error, since it has no status values
+     to list.
+   * AC-4: ``labels`` SHALL hold every label carried by at least one card, once,
+     with the number of cards that carry it. A label no card carries does not
+     appear, because labels are not declared on the board.
+   * AC-5: Each name SHALL be written as the filters of ``jarvis_listKanbanItems``
+     accept it (``REQ_KAN_LIST`` AC-2, AC-6, AC-12, AC-13), so a value copied from the
+     result matches.
+   * AC-6: The result SHALL carry no card content (no ``id``, ``name``, notes or
+     field values); its size scales with the number of distinct status values, field
+     options and labels, not with the number of cards (``US_KAN_QUERY`` AC-3, AC-4).
+   * AC-7: The tool SHALL NOT modify the board file. A missing board or an
+     unknown owner SHALL return the same errors as ``jarvis_listKanbanItems``.
+   * AC-8: A card whose ``status`` matches no declared option, and a label entry that
+     is not text, SHALL NOT appear in the result and SHALL NOT be counted;
+     ``jarvis_verifyKanbanSchema`` reports such values.
+   * AC-9: (``kanban-swimlanes-and-filters`` CR) ``fields`` SHALL hold one entry for
+     every declared ``single_select`` field other than ``status``, in declared field
+     order, and each entry SHALL hold every declared option of that field in declared
+     order, including options no card has (``count: 0``); ``count`` is the number of
+     cards with that value. A board without such a field SHALL return ``fields: []``.
+     ``text`` fields SHALL NOT appear: they have no set of values to list.
+   * AC-10: (``kanban-swimlanes-and-filters`` CR) The counts of AC-9 follow AC-8: a
+     card whose ``status`` matches no declared option counts for no field option, and a
+     value that is not a declared option is neither listed nor counted. Every count of
+     the result is then taken over the same set of cards.
 
 
 .. req:: jarvis_updateKanbanFields Tool
    :id: REQ_KAN_FIELDS
    :status: implemented
    :priority: required
-   :links: US_KAN_TOOLS; REQ_KAN_SCHEMA; REQ_KAN_TEXTFIELD; REQ_ACTOR_WHOAMI
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_SCHEMA; REQ_KAN_TEXTFIELD; REQ_ACTOR_WHOAMI
 
    **Description:**
    An LM+MCP tool ``jarvis_updateKanbanFields`` SHALL evolve a board's field
@@ -540,11 +781,82 @@ Kanban Requirements
      ``kanban-management-tools`` Change Document.
 
 
+.. req:: Kanban Tool Input Validation
+   :id: REQ_KAN_INPUTVALID
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_UPDATE; REQ_KAN_ADD; REQ_KAN_FIELDS; REQ_KAN_WRITEVALID; REQ_KAN_MODULE
+
+   **Description:**
+   Each mutating Kanban tool (``jarvis_createKanbanBoard``,
+   ``jarvis_updateKanbanItem``, ``jarvis_addKanbanItem``,
+   ``jarvis_deleteKanbanItem``, ``jarvis_updateKanbanFields``) SHALL check the
+   shape of its input before it resolves the owner or touches the disk, and SHALL
+   answer a malformed call with a message that names the offending parameter.
+
+   **Acceptance Criteria:**
+
+   * AC-1: A call SHALL be refused with ``{ error }`` when a parameter the tool
+     requires is missing or ``null``; the message SHALL name the parameter.
+   * AC-2: A call SHALL be refused when a parameter has the wrong type — for
+     example a string ``itemId``, a non-object ``changes``, a non-array
+     ``options``, or a ``changes`` value that is neither a string nor an array of
+     strings; the message SHALL name the parameter, the expected type and the type
+     received.
+   * AC-3: A call SHALL be refused when it carries a top-level parameter the tool
+     does not declare; the message SHALL name that parameter and list the valid
+     ones.
+   * AC-4: ``jarvis_updateKanbanFields`` SHALL refuse an ``operation`` outside
+     its four values, and SHALL refuse a call that lacks an operand its
+     ``operation`` needs (``fieldType`` for ``addField``, ``optionName`` for
+     ``addOption`` and ``removeOption``).
+   * AC-5: A refused call SHALL neither read nor write any file and SHALL return
+     the refusal as ``{ error }`` text, never as a thrown JavaScript error.
+   * AC-6: A call that passes the check SHALL behave as before; the board rules
+     of ``REQ_KAN_WRITEVALID`` stay in force and are applied after this check.
+   * AC-7: The ``modelDescription`` of every mutating tool SHALL end with one
+     concise example call that is valid against that tool's input schema, so a
+     caller can see the expected shape without a failed attempt.
+
+
+.. req:: Kanban Pre-Write Board Guard
+   :id: REQ_KAN_SCHEMAGUARD
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_ATOMICWRITE; REQ_KAN_VERIFY; REQ_KAN_SCHEMA; REQ_KAN_UPDATE; REQ_KAN_ADD; REQ_KAN_DELETE; REQ_KAN_FIELDS
+
+   **Description:**
+   Before a Kanban tool writes a changed board, it SHALL check the board it is
+   about to write against the schema and the semantic rules, and SHALL leave the
+   file untouched when the change would make the board invalid.
+
+   **Acceptance Criteria:**
+
+   * AC-1: ``jarvis_updateKanbanItem``, ``jarvis_addKanbanItem``,
+     ``jarvis_deleteKanbanItem`` and ``jarvis_updateKanbanFields`` SHALL validate
+     the changed board against ``schemas/kanban.schema.json`` and the semantic
+     errors of ``REQ_KAN_VERIFY`` before the write.
+   * AC-2: When the check finds an error that the board did not already have
+     before the change, the tool SHALL refuse with ``{ error }`` naming each new
+     finding and SHALL NOT write; the board file SHALL stay byte-identical.
+   * AC-3: An error the board already had before the change, and any warning,
+     SHALL NOT block the write, so a board that is already imperfect can still be
+     maintained.
+   * AC-4: The check SHALL run inside the per-board lock of
+     ``REQ_KAN_ATOMICWRITE``, so no other write can fall between the check and
+     the write.
+   * AC-5: A refusal SHALL leave no temporary file and SHALL release the lock.
+   * AC-6: A change that passes the check SHALL be written as before
+     (``REQ_KAN_ATOMICWRITE``).
+
 .. req:: Kanban Skill Asset Content
    :id: REQ_KAN_SKILLCONTENT
    :status: implemented
    :priority: required
-   :links: US_KAN_SKILL; REQ_KAN_SCHEMA; REQ_MOD_SKILL_PROVISION
+   :implements: US_KAN_SKILL
+   :links: REQ_KAN_SCHEMA; REQ_MOD_SKILL_PROVISION
 
    **Description:**
    The skill asset ``packages/kanban/assets/skills/jarvis-kanban.board/SKILL.md``
@@ -585,16 +897,33 @@ Kanban Requirements
      caller, and that a deleted id is never reused
      (``REQ_KAN_ADD`` AC-4, ``REQ_KAN_DELETE`` AC-4).
    * AC-10 (``kanban-management-tools`` CR): The skill SHALL state that
-     ``jarvis_listKanbanItems`` returns a compact projection and that full item
-     contents require reading the item by ``id`` — so an actor does not read the
-     projection as the whole item (``REQ_KAN_LIST`` AC-4).
+     ``jarvis_listKanbanItems`` returns a compact projection by default and that
+     ``details: true`` returns the full contents of the matching items — so an
+     actor does not read the projection as the whole item (``REQ_KAN_LIST``
+     AC-4, AC-9).
+   * AC-11 (``kanban-swimlanes-and-filters`` CR): The skill SHALL state that
+     ``jarvis_listKanbanItems`` narrows by declared fields through ``fields`` (a
+     ``single_select`` value must be a declared option and matches exactly, a ``text``
+     value matches as a case-insensitive part of the text), and that
+     ``jarvis_listKanbanFilterValues`` lists the options of the declared
+     ``single_select`` fields with their card counts (``REQ_KAN_LIST`` AC-12 to AC-14,
+     ``REQ_KAN_FILTERVALUES`` AC-9).
+   * AC-12 (``kanban-cleanup`` CR): The skill SHALL document an archiving convention
+     for a board that has grown large: finished cards move to a second board of the same
+     owner named ``archive`` (``boardName: "archive"``, file ``archive.kanban.yaml``),
+     handled with the existing tools only. It SHALL state that a card is added to the
+     archive board before it is deleted from the working board, so that a failed step
+     never loses a card, and that the archived card gets a new ``id`` (``REQ_KAN_ADD``
+     AC-4). It SHALL state that a value under a declared field is accepted by the archive
+     board only when that board declares the field (``REQ_KAN_WRITEVALID`` AC-3).
 
 
 .. req:: Kanban Instructions Asset Content
    :id: REQ_KAN_INSTRUCTIONS
    :status: approved
    :priority: required
-   :links: US_KAN_SKILL; REQ_KAN_SCHEMA
+   :implements: US_KAN_SKILL
+   :links: REQ_KAN_SCHEMA
 
    **Description:**
    The instructions asset
@@ -620,3 +949,84 @@ Kanban Requirements
      (``REQ_KAN_SKILLCONTENT`` AC-3).
    * AC-6: The ``applyTo`` glob SHALL match both board filename conventions —
      ``kanban.yaml`` and ``*.kanban.yaml`` (``REQ_KAN_DISCOVER`` AC-1, AC-2).
+
+
+.. req:: Atomic and Serialized Board Writes
+   :id: REQ_KAN_ATOMICWRITE
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_TOOLS
+   :links: REQ_KAN_CREATE; REQ_KAN_UPDATE; REQ_KAN_ADD; REQ_KAN_DELETE; REQ_KAN_FIELDS
+
+   **Description:**
+   Every Kanban board write path SHALL prevent lost updates under concurrent
+   in-process calls and SHALL never expose a partially written board file on
+   disk.
+
+   **Acceptance Criteria:**
+
+   * AC-1: Every Kanban write path — ``jarvis.createKanbanBoard``,
+     ``jarvis_createKanbanBoard``, ``jarvis_updateKanbanItem``,
+     ``jarvis_addKanbanItem``, ``jarvis_deleteKanbanItem``, and
+     ``jarvis_updateKanbanFields`` — SHALL serialize its check/read–modify–write
+     critical section per canonical real board file path (resolving symlinks
+     and Windows directory junctions) using an in-process mutex, so parallel
+     calls against the same underlying board file in one process never lose an
+     update. Hard-linked board files (``nlink > 1``) and dangling or cyclic
+     symbolic links SHALL be rejected explicitly without modifying or replacing
+     the link.
+   * AC-2: Every Kanban board write SHALL write the complete serialized YAML to
+     a unique sibling temporary file in the canonical board directory and
+     atomically rename it over the canonical board file.
+   * AC-3: If writing or renaming the temporary file fails, the previous board
+     file content SHALL remain intact, the writer SHALL attempt to remove the
+     temporary file, the per-file mutex SHALL release so subsequent calls on
+     that board proceed, and the caller SHALL receive an error reporting the
+     original failure — plus the temporary-file cleanup failure and temporary
+     path whenever removal fails for any reason other than ``ENOENT``.
+   * AC-4: Concurrent writes to different physical board files SHALL NOT block
+     each other.
+
+
+.. req:: Kanban Workspace Toggle
+   :id: REQ_KAN_ENABLE
+   :status: implemented
+   :priority: required
+   :implements: US_KAN_ENABLE
+   :links: REQ_KAN_MODULE; REQ_MOD_SKILL_OPTOUT; REQ_KAN_UX
+
+   **Description:**
+   The ``enthali.jarvis-kanban`` extension SHALL provide the boolean setting
+   ``jarvis.kanban.enabled`` as the master switch of Kanban in a workspace, like
+   the other ``jarvis.<module>.enabled`` toggles (``REQ_CFG_TOGGLES``,
+   ``REQ_OLK_ENABLE``). It replaces the former hidden
+   ``jarvis.kanban.autoProvision`` opt-out.
+
+   **Acceptance Criteria:**
+
+   * AC-1: ``jarvis.kanban.enabled`` SHALL be a boolean with default ``true``,
+     declared in ``packages/kanban/package.json`` in the ``Jarvis Kanban``
+     settings group, and SHALL be set per workspace like every ``jarvis.*``
+     setting. Unset, Kanban behaves as before this requirement.
+   * AC-2: When ``false``, none of the nine ``jarvis_*Kanban*`` language-model
+     tools (``REQ_KAN_MODULE`` AC-8) SHALL be registered, and their manifest
+     entries SHALL be hidden through a ``when`` clause on the setting.
+   * AC-3: When ``false``, every command and menu entry of the package
+     (Command Palette, Actor tree context menu, editor title bar) SHALL be
+     hidden through a ``when`` clause on the setting, and the commands SHALL not
+     be registered.
+   * AC-4: When ``false``, ``provisionModuleAssets`` SHALL receive
+     ``enabled: false`` for the namespace ``jarvis-kanban``, so that every
+     manifest-owned Kanban asset is removed from the workspace root and every
+     worktree (``REQ_MOD_SKILL_OPTOUT`` AC-2) and a file the user wrote is never
+     touched. When it returns to ``true``, provisioning SHALL resume under the
+     per-asset ``provision.*`` settings (``REQ_MOD_SKILL_OPTOUT`` AC-3, AC-9).
+   * AC-5: A change of the setting SHALL take effect without a window reload, in
+     both directions.
+   * AC-6: When ``false``, a ``kanban.yaml`` or ``*.kanban.yaml`` file SHALL open
+     in the text editor, not in the board view, and no board webview SHALL be
+     opened by the package.
+   * AC-7: Turning the setting off SHALL NOT read, change or delete any board
+     file, and SHALL NOT close an editor tab that is already open.
+   * AC-8: The package SHALL NOT read ``jarvis.kanban.autoProvision`` any more;
+     an existing value of it has no effect.

@@ -2,7 +2,7 @@
   "name": "jarvis-core",
   "displayName": "Jarvis Core",
   "description": "Jarvis core — sessions, messaging, reminders, heartbeat, engine",
-  "version": "0.30.0",
+  "version": "0.45.2",
   "publisher": "enthali",
   "icon": "resources/jarvis-128.png",
   "keywords": [
@@ -27,14 +27,15 @@
   },
   "license": "MIT",
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.144.0"
   },
   "activationEvents": [
     "onStartupFinished",
     "onView:jarvisMessages",
     "onView:jarvisReminders",
     "onView:jarvisHeartbeat",
-    "onView:jarvisActors"
+    "onView:jarvisActors",
+    "onView:jarvisResources"
   ],
   "main": "./out/extension.js",
   "types": "./out/engine/index.d.ts",
@@ -48,13 +49,19 @@
     "@types/js-yaml": "^4.0.9",
     "@types/node": "^20.0.0",
     "@types/vscode": "^1.85.0",
+    "@types/ws": "^8.18.2",
     "esbuild": "^0.25.0",
     "typescript": "^5.5.0"
   },
   "dependencies": {
     "cron-parser": "^5.5.0",
     "js-yaml": "^4.1.1",
-    "sql.js": "^1.14.1"
+    "ws": "^8.22.0"
+  },
+  "capabilities": {
+    "agentsWindow": {
+      "supported": true
+    }
   },
   "contributes": {
     "yamlValidation": [
@@ -86,24 +93,27 @@
         {
           "id": "jarvisReminders",
           "name": "Reminders",
-          "when": "config.jarvis.messages.enabled == true && config.jarvis.reminders.enabled == true"
+          "when": "config.jarvis.messages.enabled == true && config.jarvis.reminders.enabled == true && config.jarvis.reminders.showInView == true"
         },
         {
           "id": "jarvisHeartbeat",
           "name": "Heartbeat",
-          "when": "config.jarvis.heartbeat.enabled == true"
+          "when": "config.jarvis.heartbeat.enabled == true && config.jarvis.heartbeat.showInView == true"
+        },
+        {
+          "id": "jarvisResources",
+          "name": "Resources",
+          "when": "config.jarvis.resources.enabled == true"
         }
       ]
     },
     "commands": [
-      { "command": "jarvis.runHeartbeatJob", "title": "Jarvis: Run Heartbeat Job" },
       { "command": "jarvis.sendMessages", "title": "Jarvis: Send Messages to Chat Session", "icon": "$(debug-start)" },
-      { "command": "jarvis.enableAutoDelivery", "title": "Enable Direct Delivery", "icon": "$(zap)" },
-      { "command": "jarvis.disableAutoDelivery", "title": "Disable Direct Delivery", "icon": "$(zap)" },
+      { "command": "jarvis.pauseDelivery", "title": "Pause Auto-Delivery", "icon": "$(debug-pause)" },
+      { "command": "jarvis.resumeDelivery", "title": "Resume Auto-Delivery", "icon": "$(play)" },
       { "command": "jarvis.deleteMessage", "title": "Jarvis: Delete Queued Message", "icon": "$(trash)" },
-      { "command": "jarvis.openSession", "title": "Jarvis: Open Chat Session" },
       { "command": "jarvis.openActorSession", "title": "Open" },
-      { "command": "jarvis.injectPrompt", "title": "Jarvis: Inject Prompt" },
+      { "command": "jarvis.resetActorSession", "title": "Delete Chat Session..." },
       { "command": "jarvis.newActor", "title": "Jarvis: New Actor", "icon": "$(add)" },
       { "command": "jarvis.checkForUpdates", "title": "Jarvis: Check for Updates" },
       { "command": "jarvis.showReleaseNotes", "title": "Jarvis: Show Release Notes" },
@@ -112,87 +122,97 @@
       { "command": "jarvis.listModels", "title": "Jarvis: List Language Models" },
       { "command": "jarvis.pauseHeartbeatJob", "title": "Jarvis: Pause Heartbeat Job", "icon": "$(debug-pause)" },
       { "command": "jarvis.resumeHeartbeatJob", "title": "Jarvis: Resume Heartbeat Job", "icon": "$(debug-continue)" },
+      { "command": "jarvis.cancelHeartbeatJob", "title": "Jarvis: Cancel Heartbeat Job", "icon": "$(trash)" },
       { "command": "jarvis.refreshHeartbeat", "title": "Jarvis: Refresh Heartbeat", "icon": "$(refresh)" },
+      { "command": "jarvis.filterMessagesPendingOn", "title": "Show Only Pending Messages", "icon": "$(filter)" },
+      { "command": "jarvis.filterMessagesPendingOff", "title": "Show All Actors", "icon": "$(filter-filled)" },
+      { "command": "jarvis.sortActorsPriorityAlpha", "title": "Sort: Alphabetical — Click for Priority + Alphabetical", "icon": "$(case-sensitive)" },
+      { "command": "jarvis.sortActorsPriorityRecent", "title": "Sort: Priority + Alphabetical — Click for Priority + Last Active", "icon": "$(sort-precedence)" },
+      { "command": "jarvis.sortActorsAlphabetical", "title": "Sort: Priority + Last Active — Click for Alphabetical", "icon": "$(clock)" },
+      { "command": "jarvis.forceReleaseResource", "title": "Force Release", "icon": "$(unlock)" },
+      { "command": "jarvis.removeResourceWaiter", "title": "Remove from Queue", "icon": "$(trash)" },
       { "command": "jarvis.revealInExplorer", "title": "Reveal in Explorer" },
       { "command": "jarvis.revealInOS", "title": "Reveal in File Explorer" },
       { "command": "jarvis.openInTerminal", "title": "Open in Terminal" },
-      { "command": "jarvis.openHeartbeatJob", "title": "Jarvis: Open Heartbeat Job" },
       { "command": "jarvis.openMessageFile", "title": "Jarvis: Open Message File" },
       { "command": "jarvis.openActorFile", "title": "Jarvis: Open Actor File" },
-      { "command": "jarvis.openReminderFile", "title": "Jarvis: Open Reminder File" },
+      { "command": "jarvis.openActorRecentFileWith", "title": "Open With..." },
       { "command": "jarvis.cancelReminder", "title": "Jarvis: Cancel Reminder", "icon": "$(trash)" },
       { "command": "jarvis.copyPath", "title": "Copy Path" },
       { "command": "jarvis.copyFullPath", "title": "Copy Full Path" },
       { "command": "jarvis.copyFileName", "title": "Copy File Name" },
-      { "command": "jarvis.openMessageSession", "title": "Jarvis: Open Message Session" },
-      { "command": "jarvis.diffTouchedFile", "title": "Jarvis: Show Changes" },
-      { "command": "jarvis.removeTouchedFile", "title": "Jarvis: Remove Touched File", "icon": "$(trash)" },
-      { "command": "jarvis.removeTouchedFiles", "title": "Jarvis: Remove Touched Files", "icon": "$(trash)" },
-      { "command": "jarvis.cleanupTouchedFiles", "title": "Jarvis: Clean Up Touched Files", "icon": "$(clear-all)" }
+      { "command": "jarvis.openMessageActorChat", "title": "Jarvis: Open Actor Chat" }
     ],
     "menus": {
       "commandPalette": [
         { "command": "jarvis.openActorSession", "when": "false" },
+        { "command": "jarvis.resetActorSession", "when": "false" },
         { "command": "jarvis.newActor", "when": "false" },
         { "command": "jarvis.rescan", "when": "false" },
         { "command": "jarvis.runJob", "when": "false" },
         { "command": "jarvis.pauseHeartbeatJob", "when": "false" },
         { "command": "jarvis.resumeHeartbeatJob", "when": "false" },
+        { "command": "jarvis.cancelHeartbeatJob", "when": "false" },
         { "command": "jarvis.refreshHeartbeat", "when": "false" },
+        { "command": "jarvis.filterMessagesPendingOn", "when": "false" },
+        { "command": "jarvis.filterMessagesPendingOff", "when": "false" },
+        { "command": "jarvis.sortActorsPriorityAlpha", "when": "false" },
+        { "command": "jarvis.sortActorsPriorityRecent", "when": "false" },
+        { "command": "jarvis.sortActorsAlphabetical", "when": "false" },
+        { "command": "jarvis.forceReleaseResource", "when": "false" },
+        { "command": "jarvis.removeResourceWaiter", "when": "false" },
         { "command": "jarvis.revealInExplorer", "when": "false" },
         { "command": "jarvis.revealInOS", "when": "false" },
         { "command": "jarvis.openInTerminal", "when": "false" },
-        { "command": "jarvis.openHeartbeatJob", "when": "false" },
         { "command": "jarvis.openMessageFile", "when": "false" },
         { "command": "jarvis.openActorFile", "when": "false" },
-        { "command": "jarvis.openReminderFile", "when": "false" },
-        { "command": "jarvis.enableAutoDelivery", "when": "false" },
-        { "command": "jarvis.disableAutoDelivery", "when": "false" },
+        { "command": "jarvis.openActorRecentFileWith", "when": "false" },
+        { "command": "jarvis.pauseDelivery", "when": "false" },
+        { "command": "jarvis.resumeDelivery", "when": "false" },
         { "command": "jarvis.cancelReminder", "when": "false" },
         { "command": "jarvis.copyPath", "when": "false" },
         { "command": "jarvis.copyFullPath", "when": "false" },
         { "command": "jarvis.copyFileName", "when": "false" },
-        { "command": "jarvis.openMessageSession", "when": "false" },
-        { "command": "jarvis.diffTouchedFile", "when": "false" },
-        { "command": "jarvis.removeTouchedFile", "when": "false" },
-        { "command": "jarvis.removeTouchedFiles", "when": "false" },
-        { "command": "jarvis.cleanupTouchedFiles", "when": "false" }
+        { "command": "jarvis.openMessageActorChat", "when": "false" }
       ],
       "view/title": [
         { "command": "jarvis.newActor", "when": "view == jarvisActors", "group": "navigation@1" },
         { "command": "jarvis.rescan", "when": "view == jarvisActors", "group": "navigation@2" },
-        { "command": "jarvis.refreshHeartbeat", "when": "view == jarvisHeartbeat", "group": "navigation@1" }
+        { "command": "jarvis.sortActorsPriorityAlpha", "when": "view == jarvisActors && jarvis.actors.sortMode != 'priority-alpha' && jarvis.actors.sortMode != 'priority-recent'", "group": "navigation@3" },
+        { "command": "jarvis.sortActorsPriorityRecent", "when": "view == jarvisActors && jarvis.actors.sortMode == 'priority-alpha'", "group": "navigation@3" },
+        { "command": "jarvis.sortActorsAlphabetical", "when": "view == jarvisActors && jarvis.actors.sortMode == 'priority-recent'", "group": "navigation@3" },
+        { "command": "jarvis.refreshHeartbeat", "when": "view == jarvisHeartbeat", "group": "navigation@1" },
+        { "command": "jarvis.filterMessagesPendingOn", "when": "view == jarvisMessages && !jarvis.messages.filterPending", "group": "navigation@1" },
+        { "command": "jarvis.filterMessagesPendingOff", "when": "view == jarvisMessages && jarvis.messages.filterPending", "group": "navigation@1" }
       ],
       "view/item/context": [
-        { "command": "jarvis.sendMessages", "when": "viewItem == messageSession || viewItem == jarvisSessionManual || viewItem == jarvisSessionAutoDeliver", "group": "inline" },
-        { "command": "jarvis.enableAutoDelivery", "when": "viewItem == jarvisSessionManual", "group": "inline" },
-        { "command": "jarvis.disableAutoDelivery", "when": "viewItem == jarvisSessionAutoDeliver", "group": "inline" },
+        { "command": "jarvis.forceReleaseResource", "when": "viewItem == jarvisResourceHeld", "group": "inline@1" },
+        { "command": "jarvis.removeResourceWaiter", "when": "viewItem == jarvisResourceWaiter", "group": "inline@1" },
+        { "command": "jarvis.sendMessages", "when": "viewItem == jarvisSessionAutoDeliver || viewItem == jarvisSessionPaused", "group": "inline@1" },
+        { "command": "jarvis.pauseDelivery", "when": "viewItem == jarvisSessionAutoDeliver", "group": "inline@2" },
+        { "command": "jarvis.resumeDelivery", "when": "viewItem == jarvisSessionPaused", "group": "inline@2" },
         { "command": "jarvis.deleteMessage", "when": "viewItem == messageItem", "group": "inline" },
         { "command": "jarvis.runJob", "when": "viewItem == heartbeatJob", "group": "inline" },
         { "command": "jarvis.runJob", "when": "viewItem == heartbeatJobPaused", "group": "inline" },
         { "command": "jarvis.pauseHeartbeatJob", "when": "viewItem == heartbeatJob", "group": "inline" },
         { "command": "jarvis.resumeHeartbeatJob", "when": "viewItem == heartbeatJobPaused", "group": "inline" },
+        { "command": "jarvis.cancelHeartbeatJob", "when": "viewItem == heartbeatJob", "group": "inline" },
+        { "command": "jarvis.cancelHeartbeatJob", "when": "viewItem == heartbeatJobPaused", "group": "inline" },
         { "command": "jarvis.cancelReminder", "when": "viewItem == jarvisReminder", "group": "inline" },
-        { "command": "jarvis.openActorSession", "when": "viewItem == jarvisActor", "group": "open" },
-        { "command": "jarvis.revealInExplorer", "when": "viewItem == jarvisActor", "group": "context-actions" },
-        { "command": "jarvis.revealInOS", "when": "viewItem == jarvisActor", "group": "context-actions" },
-        { "command": "jarvis.openInTerminal", "when": "viewItem == jarvisActor", "group": "context-actions" },
-        { "command": "jarvis.copyPath", "when": "viewItem == jarvisActor", "group": "clipboard@1" },
-        { "command": "jarvis.copyFullPath", "when": "viewItem == jarvisActor", "group": "clipboard@2" },
-        { "command": "jarvis.openActorFile", "when": "viewItem == jarvisActorFile", "group": "open" },
-        { "command": "jarvis.copyPath", "when": "viewItem == jarvisActorFile", "group": "clipboard@1" },
-        { "command": "jarvis.copyFullPath", "when": "viewItem == jarvisActorFile", "group": "clipboard@2" },
-        { "command": "jarvis.copyFileName", "when": "viewItem == jarvisActorFile", "group": "clipboard@3" },
-        { "command": "jarvis.openActorFile", "when": "viewItem == jarvisTouchedFile", "group": "open" },
-        { "command": "jarvis.revealInExplorer", "when": "viewItem == jarvisTouchedFile", "group": "context-actions" },
-        { "command": "jarvis.copyPath", "when": "viewItem == jarvisTouchedFile", "group": "clipboard@1" },
-        { "command": "jarvis.copyFullPath", "when": "viewItem == jarvisTouchedFile", "group": "clipboard@2" },
-        { "command": "jarvis.copyFileName", "when": "viewItem == jarvisTouchedFile", "group": "clipboard@3" },
-        { "command": "jarvis.diffTouchedFile", "when": "viewItem == jarvisTouchedFile", "group": "diff" },
-        { "command": "jarvis.removeTouchedFile", "when": "viewItem == jarvisTouchedFile", "group": "inline" },
-        { "command": "jarvis.removeTouchedFiles", "when": "viewItem == jarvisTouchedFileFolder", "group": "inline" },
-        { "command": "jarvis.removeTouchedFiles", "when": "viewItem == jarvisActorFileCategory:touched", "group": "inline@2" },
-        { "command": "jarvis.cleanupTouchedFiles", "when": "viewItem == jarvisActorFileCategory:touched", "group": "inline@1" }
+        { "command": "jarvis.openActorSession", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "open" },
+        { "command": "jarvis.revealInExplorer", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "context-actions" },
+        { "command": "jarvis.revealInOS", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "context-actions" },
+        { "command": "jarvis.openInTerminal", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "context-actions" },
+        { "command": "jarvis.copyPath", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "clipboard@1" },
+        { "command": "jarvis.copyFullPath", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "clipboard@2" },
+        { "command": "jarvis.resetActorSession", "when": "viewItem =~ /^jarvisActor(:|$)/", "group": "session@9" },
+        { "command": "jarvis.openActorFile", "when": "viewItem =~ /^jarvisActorFile(:|$)/", "group": "open" },
+        { "command": "jarvis.copyPath", "when": "viewItem =~ /^jarvisActorFile(:|$)/", "group": "clipboard@1" },
+        { "command": "jarvis.copyFullPath", "when": "viewItem =~ /^jarvisActorFile(:|$)/", "group": "clipboard@2" },
+        { "command": "jarvis.copyFileName", "when": "viewItem =~ /^jarvisActorFile(:|$)/", "group": "clipboard@3" },
+        { "command": "jarvis.openActorRecentFileWith", "when": "viewItem == jarvisActorRecentFile", "group": "open@1" },
+        { "command": "jarvis.revealInExplorer", "when": "viewItem == jarvisActorRecentFile", "group": "open@2" },
+        { "command": "jarvis.revealInOS", "when": "viewItem == jarvisActorRecentFile", "group": "open@3" }
       ]
     },
     "configuration": [
@@ -209,10 +229,48 @@
             "default": true,
             "description": "Open the new Actor's chat right after creating it. Turn off to keep your current chat in focus, e.g. when creating several Actors in a row."
           },
-          "jarvis.actor.autoProvision": {
+          "jarvis.actors.autoApprove": {
             "type": "boolean",
             "default": false,
-            "description": "Automatically provision bundled actor instruction files into the workspace on activation. Default false — enable in workspaces that use Jarvis actors."
+            "scope": "resource",
+            "description": "When true, Jarvis sets Allow All (autoApprove) on the sessions of your Actors, so they run tool calls without asking you. Off by default. Switching it off does not change sessions that already have it."
+          },
+          "jarvis.actors.sandboxOff": {
+            "type": "boolean",
+            "default": false,
+            "scope": "resource",
+            "description": "When true, Jarvis turns the sandbox off (sandboxEnabled: off) for the sessions of your Actors. Off by default. Switching it off does not change sessions that already have it."
+          },
+          "jarvis.actor.provision.kernel": {
+            "type": "boolean",
+            "default": true,
+            "description": "Provision jarvis-actor.kernel.instructions.md (Actor Kernel behavioral rules). Unchecking removes any Jarvis-managed copy."
+          },
+          "jarvis.actor.provision.memory": {
+            "type": "boolean",
+            "default": true,
+            "description": "Provision jarvis-actor.memory.instructions.md (Actor Memory Discipline rules). Unchecking removes any Jarvis-managed copy."
+          },
+          "jarvis.actor.provision.authoring": {
+            "type": "boolean",
+            "default": true,
+            "description": "Provision jarvis-actor.authoring.instructions.md (Actor Authoring Discipline rules). Unchecking removes any Jarvis-managed copy."
+          },
+          "jarvis.actor.provision.resources": {
+            "type": "boolean",
+            "default": true,
+            "description": "Provision jarvis-actor.resources.instructions.md (Resource Mutex rules; also requires jarvis.resources.enabled). Unchecking removes any Jarvis-managed copy."
+          },
+          "jarvis.actor.provision.buildingActorSkills": {
+            "type": "boolean",
+            "default": true,
+            "description": "Provision the jarvis-actor-building-actor-skills meta-skill into .github/skills/. Unchecking removes any Jarvis-managed copy."
+          },
+          "jarvis.provisioning.assets": {
+            "type": "object",
+            "default": {},
+            "additionalProperties": { "type": "boolean" },
+            "description": "Enable or disable individual provisioned instructions, skills, or entire asset namespaces (true = enabled, false = disabled). Keys are asset names (e.g. \"jarvis-actor.memory.instructions.md\", \"jarvis-actor-building-actor-skills\", \"jarvis-kanban.yaml.instructions.md\") or namespaces (e.g. \"jarvis-kanban\"). Setting an entry to false de-provisions manifest-owned copies unless overridden by a higher-precedence setting (an exact asset true overrides a namespace false); setting an entry to true restores copies whenever no higher-precedence setting disables them (module-level gates and per-asset provision.* checkboxes override both exact and namespace entries); removing a key falls back to the next applicable setting (enclosing namespace entry or default) and restores only when effective provisioning permits it."
           }
         }
       },
@@ -220,7 +278,12 @@
         "title": "Messages",
         "properties": {
           "jarvis.messages.enabled": { "type": "boolean", "default": true, "description": "Enable the Messages feature." },
-          "jarvis.messages.logging": { "type": "boolean", "default": true, "description": "When enabled, every queued message is also appended to .jarvis/message-log.json." }
+          "jarvis.messages.logging": { "type": "boolean", "default": true, "description": "When enabled, received messages and outgoing messages sent to another workspace are archived in .jarvis/messages/archive/ (used by Message Flow and Log Viewer)." },
+          "jarvis.messages.deliveryMode": { "type": "string", "enum": ["queued", "steering"], "default": "queued", "description": "How automatic message notifications enter Actor chats. Queued waits behind the current turn; steering delivers into an active turn." },
+          "jarvis.messages.logReminders": { "type": "boolean", "default": true, "description": "When message logging is enabled, archive delivered Reminders in .jarvis/messages/archive/." },
+          "jarvis.messages.logHeartbeats": { "type": "boolean", "default": true, "description": "When message logging is enabled, archive delivered Heartbeats in .jarvis/messages/archive/." },
+          "jarvis.messages.logUserPrompts": { "type": "boolean", "default": true, "description": "When message logging is enabled, archive User prompts sent to an Actor's chat in .jarvis/messages/archive/ (metadata only unless jarvis.messages.logUserPromptContent is enabled)." },
+          "jarvis.messages.logUserPromptContent": { "type": "boolean", "default": false, "description": "Include prompt text when archiving User prompts (jarvis.messages.logUserPrompts). When false, User prompt entries are archived with empty text." }
         }
       },
       {
@@ -232,13 +295,6 @@
             "editPresentation": "multilineText",
             "scope": "window",
             "description": "Template for the initialization prompt sent to a new agent chat session. Leave empty to use the built-in default."
-          },
-          "jarvis.messages.notificationTemplate": {
-            "type": "string",
-            "default": "[Jarvis Message Service] You have ${count} new message(s) in your inbox.\nSender(s): ${sender}\nRead them with the jarvis_receiveMessage tool (destination: \"${destination}\") until remaining = 0.",
-            "editPresentation": "multilineText",
-            "scope": "window",
-            "description": "Template for the auto-delivery notification stub. Placeholders: ${count}, ${destination}, ${sender}. If empty, the built-in English default is used. Scope: window."
           }
         }
       },
@@ -246,6 +302,8 @@
         "title": "Heartbeat",
         "properties": {
           "jarvis.heartbeat.enabled": { "type": "boolean", "default": true, "description": "Enable the Heartbeat scheduler." },
+          "jarvis.heartbeat.showInView": { "type": "boolean", "default": true, "description": "Show the Heartbeat sidebar view. Display only — hiding the view does not disable Heartbeats or affect scheduling or delivery." },
+          "jarvis.heartbeat.showInActorTree": { "type": "boolean", "default": true, "description": "Show Heartbeats under each Actor's Automations node. Display only — does not disable Heartbeats or affect scheduling or delivery." },
           "jarvis.heartbeatInterval": { "type": "number", "default": 60, "minimum": 10, "description": "Heartbeat scheduler tick interval in seconds." },
           "jarvis.scanInterval": { "type": "number", "default": 2, "minimum": 0, "description": "Background rescan interval in minutes (0 = disabled)." }
         }
@@ -253,7 +311,19 @@
       {
         "title": "Reminders",
         "properties": {
-          "jarvis.reminders.enabled": { "type": "boolean", "default": true, "description": "Enable the Reminders sub-feature." }
+          "jarvis.reminders.enabled": { "type": "boolean", "default": true, "description": "Enable the Reminders sub-feature." },
+          "jarvis.reminders.showInView": { "type": "boolean", "default": true, "description": "Show the Reminders sidebar view. Display only — hiding the view does not disable Reminders or affect scheduling or delivery." },
+          "jarvis.reminders.showInActorTree": { "type": "boolean", "default": true, "description": "Show Reminders under each Actor's Automations node. Display only — does not disable Reminders or affect scheduling or delivery." }
+        }
+      },
+      {
+        "title": "Resources",
+        "properties": {
+          "jarvis.resources.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable the Resource Mutex feature. When false, no Resources tree view, commands, tools, or always-on resource instructions are registered or kept."
+          }
         }
       },
       {
@@ -273,130 +343,64 @@
           "jarvis.checkForUpdates": { "type": "boolean", "default": true, "description": "Check for new Jarvis releases on GitHub when the extension activates." },
           "jarvis.releaseNotes.showOnUpdate": { "type": "boolean", "default": true, "scope": "application", "description": "Open the release notes in the editor the first time a newly installed Jarvis version runs. The command \"Jarvis: Show Release Notes\" works regardless of this setting." }
         }
-      },
-      {
-        "title": "Hooks",
-        "properties": {
-          "jarvis.hooks.autoInstall": {
-            "type": "boolean",
-            "default": true,
-            "scope": "resource",
-            "description": "When true (default), Jarvis auto-installs hook bridge files in .github/hooks/. Set to false to remove managed files and stop hook management."
-          },
-          "jarvis.touchedFiles.windowDays": {
-            "type": "number",
-            "default": 0,
-            "minimum": 0,
-            "description": "(0 = no limit) Rolling window in days; only files touched within this window are shown. Changing this takes effect immediately."
-          }
-        }
       }
     ],
     "languageModelTools": [
       {
         "name": "jarvis_createActor",
         "displayName": "Create Actor",
-        "modelDescription": "Creates a new Jarvis Actor folder with actor.yaml and context.md under <workspace>/.jarvis/actors/<name>/. Idempotent.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "createActor", "icon": "$(add)", "tags": ["jarvis"],
-        "inputSchema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "summary": { "type": "string" }, "initialMessage": { "type": "string" } } }
-      },
-      {
-        "name": "jarvis_sendToSession",
-        "displayName": "Send Message to Chat Session",
-        "modelDescription": "[DEPRECATED AND DISABLED — use jarvis_sendMessage instead.] Queues a message for delivery to another VS Code chat session identified by name.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "sendToSession", "icon": "$(comment-discussion)",
-        "inputSchema": { "type": "object", "required": ["session", "text"], "properties": { "session": { "type": "string" }, "senderSession": { "type": "string" }, "text": { "type": "string" } } }
-      },
-      {
-        "name": "jarvis_sendMessage",
-        "displayName": "Send Message",
-        "modelDescription": "Queues a text message for delivery to a destination identified by name. Valid destinations are VS Code chat session tabs AND Actor names. senderSession is required and validated against the same set — callers must pass their own session name explicitly. Fails immediately with an error if the destination or sender does not exist.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "sendMessage", "icon": "$(mail)",
-        "inputSchema": { "type": "object", "required": ["session", "text", "senderSession"], "properties": { "session": { "type": "string", "description": "The exact name of the target (VS Code chat session title or YAML entity name)" }, "text": { "type": "string", "description": "The message text to queue" }, "senderSession": { "type": "string", "description": "Required: the exact name of the sending session — must not be omitted or inferred from the active tab" } } }
-      },
-      {
-        "name": "jarvis_listActors",
-        "displayName": "List Actors",
-        "modelDescription": "Lists all Jarvis Actors (name, summary, agent, folder, id). Distinct from jarvis_listChatSessions, which lists VS Code chat tab titles.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "listActors", "icon": "$(list-unordered)",
-        "inputSchema": { "type": "object", "properties": {} }
-      },
-      {
-        "name": "jarvis_listChatSessions",
-        "displayName": "List Chat Sessions",
-        "modelDescription": "Returns the list of named VS Code chat session titles in the current workspace.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "listChatSessions", "icon": "$(comment-discussion)",
-        "inputSchema": { "type": "object", "properties": {} }
-      },
-      {
-        "name": "jarvis_readMessage",
-        "displayName": "Read Message from Inbox",
-        "modelDescription": "[DEPRECATED AND DISABLED — use jarvis_receiveMessage instead.] Reads and removes the oldest message from the Jarvis message queue for the given destination session.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "readMessage", "icon": "$(mail-read)",
-        "inputSchema": { "type": "object", "required": ["destination"], "properties": { "destination": { "type": "string" } } }
-      },
-      {
-        "name": "jarvis_receiveMessage",
-        "displayName": "Receive Message from Inbox",
-        "modelDescription": "Reads and removes the oldest message from the Jarvis inbox for the given destination session. Returns { message: { sender, text, timestamp } | null, remaining: number }. Call repeatedly until remaining === 0.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "receiveMessage", "icon": "$(mail-read)",
-        "inputSchema": { "type": "object", "required": ["destination"], "properties": { "destination": { "type": "string", "description": "The exact name/title of the chat session whose inbox to read" } } }
+        "modelDescription": "jarvis_core: Creates a Jarvis Actor (actor.yaml and context.md) in a new folder under the configured actors folder (setting jarvis.actors.folder, default .jarvis/actors). Returns created: false without changes when an Actor with that name or folder already exists. Needs a name and a non-blank summary;         an optional model must be one that jarvis_listModels returns. With the optional worktree (a folder name, no @) the Actor belongs to that Git worktree of the workspace repository and works in its folder; a missing worktree is created, with git worktree add --detach,         only when createWorktree is true.",
+                "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_createActor", "icon": "$(add)", "tags": ["jarvis"],
+                "inputSchema": { "type": "object", "required": ["name", "summary"], "properties": { "worktree": { "type": "string", "description": "Optional name of a Git worktree of the workspace repository (the folder name; no @). The Actor belongs to it and works in its folder. Omit it for an Actor of the workspace itself." }, "createWorktree": { "type": "boolean", "description": "Create the worktree when it does not exist (git worktree add --detach). Default false; needs worktree." },  "name": { "type": "string", "description": "Actor name; used verbatim as the folder name." }, "summary": { "type": "string", "description": "Short description of the Actor; required, not blank. It is also the description of the Actor's agent." }, "model": { "type": "string", "description": "Optional language model of the Actor's agent: a model value from jarvis_listModels. Omit it for no model." }, "initialMessage": { "type": "string", "description": "Optional first message queued for the new Actor." } } }
       },
       {
         "name": "jarvis_registerJob",
         "displayName": "Register Heartbeat Job",
-        "modelDescription": "Registers (or updates) a heartbeat job.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "registerJob", "icon": "$(add)",
-        "inputSchema": { "type": "object", "required": ["name", "schedule", "steps"], "properties": { "name": { "type": "string" }, "schedule": { "type": "string" }, "steps": { "type": "array", "items": { "type": "object", "required": ["type"], "properties": { "type": { "type": "string" }, "run": { "type": "string" }, "prompt": { "type": "string" }, "outputFile": { "type": "string" }, "append": { "type": "boolean" }, "vendor": { "type": "string", "description": "Agent step: vendor of the language model, exactly as returned by jarvis_listModels." }, "model": { "type": "string", "description": "Agent step: model id, exactly as returned by jarvis_listModels." }, "destination": { "type": "string" }, "sender": { "type": "string" }, "text": { "type": "string" } } } } } }
+        "modelDescription": "jarvis_core: Registers or replaces an Actor Heartbeat using an AHP automation.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_registerJob", "icon": "$(add)",
+        "inputSchema": { "type": "object", "required": ["name", "actor", "text"], "properties": { "name": { "type": "string" }, "actor": { "type": "string" }, "text": { "type": "string" }, "schedule": { "type": "string", "description": "Optional 5-field cron expression." }, "intervalSec": { "type": "integer", "minimum": 10, "description": "Optional interval in seconds; defaults to jarvis.heartbeatInterval." } } }
       },
       {
-        "name": "jarvis_unregisterJob",
-        "displayName": "Unregister Heartbeat Job",
-        "modelDescription": "Removes a heartbeat job by name.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "unregisterJob", "icon": "$(trash)",
+        "name": "jarvis_removeJob",
+        "displayName": "Remove Heartbeat Job",
+        "modelDescription": "jarvis_core: Removes an Actor Heartbeat by name or id.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_removeJob", "icon": "$(trash)",
         "inputSchema": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
       },
       {
         "name": "jarvis_listJobs",
         "displayName": "List Heartbeat Jobs",
-        "modelDescription": "Returns all registered heartbeat jobs.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "listJobs", "icon": "$(list-unordered)",
+        "modelDescription": "jarvis_core: Returns all registered heartbeat jobs.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_listJobs", "icon": "$(list-unordered)",
         "inputSchema": { "type": "object", "properties": {} }
       },
       {
         "name": "jarvis_listModels",
         "displayName": "List Language Models",
-        "modelDescription": "Returns the language models an agent step of a heartbeat job can name, as an array of { vendor, model }. Use vendor and model exactly as returned.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "listModels", "icon": "$(list-unordered)",
+        "modelDescription": "jarvis_core: Returns the language models an agent step of a heartbeat job can name, as an array of { vendor, model }. Use vendor and model exactly as returned.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_listModels", "icon": "$(list-unordered)",
         "inputSchema": { "type": "object", "properties": {} }
       },
       {
         "name": "jarvis_setReminder",
         "displayName": "Set Reminder",
-        "modelDescription": "Registers a time-scheduled reminder.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "setReminder", "icon": "$(bell)",
+        "modelDescription": "jarvis_core: Registers a time-scheduled reminder.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_setReminder", "icon": "$(bell)",
         "inputSchema": { "type": "object", "required": ["text", "session", "deliverAt"], "properties": { "text": { "type": "string" }, "session": { "type": "string" }, "deliverAt": { "type": "string" } } }
       },
       {
         "name": "jarvis_listReminders",
         "displayName": "List Reminders",
-        "modelDescription": "Returns all pending reminders.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "listReminders", "icon": "$(bell)",
+        "modelDescription": "jarvis_core: Returns all pending reminders.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_listReminders", "icon": "$(bell)",
         "inputSchema": { "type": "object", "properties": {} }
       },
       {
         "name": "jarvis_cancelReminder",
         "displayName": "Cancel Reminder",
-        "modelDescription": "Cancels a pending reminder by id.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "cancelReminder", "icon": "$(bell-slash)",
+        "modelDescription": "jarvis_core: Cancels a pending reminder by id.",
+        "canBeReferencedInPrompt": true, "toolReferenceName": "jarvis_core_cancelReminder", "icon": "$(bell-slash)",
         "inputSchema": { "type": "object", "required": ["id"], "properties": { "id": { "type": "string" } } }
-      },
-      {
-        "name": "jarvis_injectPrompt",
-        "displayName": "Inject Prompt",
-        "modelDescription": "Inject a prompt or slash-command into a named Actor's chat session. If no session exists, one is spawned automatically.",
-        "canBeReferencedInPrompt": true, "toolReferenceName": "injectPrompt", "icon": "$(terminal)",
-        "inputSchema": { "type": "object", "required": ["actor", "text"], "properties": { "actor": { "type": "string", "description": "The name of the target Actor." }, "text": { "type": "string", "description": "The text or slash-command to inject (e.g. \"/compact\", \"read your context.md\")." } } }
       }
     ]
   }

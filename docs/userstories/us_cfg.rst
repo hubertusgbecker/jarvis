@@ -1,86 +1,29 @@
 Configuration User Stories
 ==========================
 
-.. story:: Heartbeat Config File Location
+.. story:: Heartbeat Check Interval
    :id: US_CFG_HEARTBEAT
    :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: optional
-   :links: US_AUT_HEARTBEAT
+   :links: US_AUT_HEARTBEAT; US_CFG_FIXEDPATHS
 
    **As a** Jarvis User,
-   **I want** to control where Jarvis reads the heartbeat configuration and how often it checks,
-   **so that** I can keep job definitions out of the repository by default or share them via an
-   explicit path, and tune the scheduler to my needs.
+   **I want** to control how often Jarvis checks whether a job is due,
+   **so that** I can tune the scheduler to my needs.
 
    **Acceptance Criteria:**
 
-   * AC-1: By default, ``heartbeat.yaml`` is read from VS Code workspace storage (not tracked in the repo)
-   * AC-2: A setting ``jarvis.heartbeatConfigFile`` overrides the default with an absolute path
-   * AC-3: A setting ``jarvis.heartbeatInterval`` controls the scheduler tick interval in seconds (default: 60)
-
-
-.. story:: Message Queue Storage Location
-   :id: US_CFG_MSG
-   :status: deprecated
-   :priority: optional
-   :links: US_MSG_CHATQUEUE; US_CFG_FIXEDPATHS
-
-   **Superseded by:** ``US_CFG_FIXEDPATHS`` (settings-cleanup CR, 2026-05-18;
-   formally deprecated by the ``jarvis-messages-dir-grouping`` CR, GH #59).
-
-   Both acceptance criteria below became false when the settings-cleanup CR
-   removed ``jarvis.messagesFile`` and fixed the queue at a non-configurable
-   ``.jarvis/`` path (``REQ_CFG_RENAMES``). The story was left ``approved``,
-   so for over a year it asserted a configurable default that the code does
-   not offer and that ``US_CFG_FIXEDPATHS`` explicitly forbids. Retained for
-   historical traceability; the user goal it describes — choosing the queue
-   location — is deliberately no longer served.
-
-   **As a** Jarvis User,
-   **I want** to control where Jarvis stores queued messages,
-   **so that** I can place the queue file in a shared or backed-up location if needed.
-
-   **Acceptance Criteria (historic — no longer in force):**
-
-   * AC-1: By default, ``messages.json`` is stored in VS Code workspace storage
-     (``context.storageUri``)
-   * AC-2: A setting ``jarvis.messagesFile`` overrides the default with an absolute path
-
-
-.. story:: Grouped Settings Categories
-   :id: US_CFG_SETTINGSGROUPS
-   :status: deprecated
-   :priority: mandatory
-   :links: US_CFG_HEARTBEAT; US_CFG_MSG
-
-   **Superseded by:** ``US_CFG_GROUPS`` (settings-cleanup CR, 2026-05-18).
-   The original "presentation-only" guarantee no longer holds: the
-   settings-cleanup CR explicitly renames keys and removes path settings.
-   Retained for historical traceability.
-
-   **As a** Jarvis User,
-   **I want** the Jarvis settings to be organized in named sub-categories
-   (Projects, Events, Heartbeat, Messages, MCP Server, Updates),
-   **so that** I can find and configure related settings together instead of
-   scrolling through a flat list.
-
-   **Acceptance Criteria:**
-
-   * AC-1: The VS Code Settings UI shows Jarvis settings grouped under named
-     sub-headings
-   * AC-2: Each group contains only its related settings according to the
-     grouping table (Projects, Events, Heartbeat, Messages, MCP Server, Updates,
-     Outlook)
-   * AC-3: No setting changes its key name, type, or default value — this is a
-     presentation-only change
+   * AC-1: The interval between two scheduler ticks, in seconds, is a user setting; its default is 60 seconds
 
 
 .. story:: Per-Feature Enable Toggles
    :id: US_CFG_FEATURETOGGLES
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
 
-   **As a** Jarvis user,
+   **As a** Jarvis User,
    **I want** one on/off toggle per feature
    **so that** I can disable features I don't use without removing configuration.
 
@@ -98,6 +41,9 @@ Configuration User Stories
      Messages is also enabled).
    * AC-4: A boolean setting ``jarvis.mcp.enabled`` (default: ``false``) enables or
      disables the MCP server. When disabled, the embedded MCP server does not start.
+   * AC-5: Resource coordination is enabled by default and can be disabled so
+     that its views, actions, and guidance are neither shown nor kept in the
+     workspace.
    * When a feature is disabled, none of that feature's tree views, commands, tools,
      or timers are registered during extension activation.
    * Changing a toggle requires "Developer: Reload Window" to take effect (hot toggling
@@ -107,9 +53,10 @@ Configuration User Stories
 .. story:: Fixed Runtime File Paths
    :id: US_CFG_FIXEDPATHS
    :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
 
-   **As a** Jarvis user,
+   **As a** Jarvis User,
    **I want** the runtime files (heartbeat.yaml, the message files under
    messages/, reminders.yaml) to live at fixed paths under ``.jarvis/``
    in my workspace root
@@ -135,24 +82,19 @@ Configuration User Stories
 .. story:: Identifiable Jarvis-Owned Workspace Files
    :id: US_CFG_WORKSPACEFILES
    :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
    :links: US_CFG_FIXEDPATHS
 
-   **As a** Jarvis user whose workspace is a version-controlled repository,
-   **I want** every file Jarvis generates into my workspace to be recognisable
-   as Jarvis-owned and selectively ignorable,
+   **As a** Jarvis User,
+   **I want** every file Jarvis generates into my version-controlled workspace
+   to be recognisable as Jarvis-owned and selectively ignorable,
    **so that** I can keep Jarvis's runtime artifacts out of my repository
    without also losing control over my own files in the same directories, and
    without having to investigate each unfamiliar file that appears.
 
-   *Context: Jarvis writes generated files into* ``.github/hooks/`` *— a
-   directory pinned by GitHub Copilot and shared with any other tool's hook
-   contributions, as well as with hook files the project itself may want to
-   version. Two of the three files Jarvis writes there are named*
-   ``bridge.mjs`` *and* ``port`` *: names that identify neither their owner nor
-   their purpose. The only ignore pattern that reliably covers them today is
-   the whole directory, which is why this repository's own* ``.gitignore``
-   *excludes* ``.github/hooks/`` *entirely.*
+   *Context: Jarvis generates files into directories that other tools and the
+   project also use. The rules below apply to every such directory.*
 
    **Acceptance Criteria:**
 
@@ -166,12 +108,11 @@ Configuration User Stories
    * AC-3: Ignoring Jarvis's generated files SHALL NOT require ignoring files
      the user or another tool owns in the same directory. Directory-wide
      exclusion SHALL NOT be the only available remedy.
-   * AC-4: Upgrading Jarvis SHALL NOT leave generated files behind under names
-     a previous version used — no orphaned or duplicated artifacts accumulate
-     across upgrades.
+   * AC-4: Upgrading Jarvis SHALL NOT leave generated files behind that the new
+     version no longer uses — no orphaned or duplicated artifacts accumulate
+     across upgrades, and none of them keeps affecting my agent's work.
    * AC-5: An existing installation SHALL keep working across such an upgrade:
-     hooks continue to fire and no manual repair, reinstall, or workspace
-     reset is required.
+     no manual repair, reinstall, or workspace reset is required.
    * AC-6: The naming convention and the ignore pattern that follows from it
      SHALL be documented, so a user can apply them without reading Jarvis's
      source.
@@ -180,16 +121,16 @@ Configuration User Stories
 .. story:: Comprehensible Runtime File Layout
    :id: US_CFG_RUNTIMELAYOUT
    :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
    :links: US_CFG_FIXEDPATHS; US_CFG_WORKSPACEFILES
 
-   **As a** Jarvis user who inspects or maintains the ``.jarvis/`` directory
-   in my workspace,
+   **As a** Jarvis User,
    **I want** runtime files that belong to the same feature to be grouped
-   together and named for what they hold,
+   together and named for what they hold, wherever I inspect or maintain the
+   ``.jarvis/`` directory in my workspace,
    **so that** I can understand, back up, ignore, or clear a feature's state as
-   one unit, without first learning which of several flat files belong
-   together.
+   one unit, without first learning which of several flat files belong together.
 
    *Context:* ``.jarvis/`` *currently mixes persistent team knowledge*
    (``actors/``) *with flat runtime files. Three of them —*
@@ -197,7 +138,7 @@ Configuration User Stories
    message-related, but neither their names nor their location says so. The
    consequence is visible in this repository's own* ``.gitignore``\ *, which
    has to enumerate the three files individually; adding a fourth message file
-   would silently leave it tracked.* ``state/touched-files/`` *already shows
+   would silently leave it tracked.* ``state/`` *already shows
    the grouped, well-named pattern this story generalises.*
 
    **Acceptance Criteria:**
@@ -227,12 +168,13 @@ Configuration User Stories
 .. story:: Automatically Maintained Ignore Entries
    :id: US_CFG_AUTOGITIGNORE
    :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
    :links: US_CFG_WORKSPACEFILES; US_CFG_RUNTIMELAYOUT
 
-   **As a** Jarvis user whose workspace is a version-controlled repository,
-   **I want** Jarvis to keep the ignore entries for its own generated files
-   current by itself,
+   **As a** Jarvis User,
+   **I want** Jarvis, in a version-controlled workspace, to keep the ignore
+   entries for its own generated files current by itself,
    **so that** my repository stays free of Jarvis runtime state without me
    having to learn which files Jarvis writes, transcribe them into
    ``.gitignore``, and revisit that list after every Jarvis upgrade.
@@ -278,10 +220,11 @@ Configuration User Stories
 
 .. story:: Grouped Settings Organization
    :id: US_CFG_GROUPS
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_CONFIG
    :priority: required
 
-   **As a** Jarvis user,
+   **As a** Jarvis User,
    **I want** settings organized into clearly named groups — Jarvis core
    groups plus one group per installed add-on
    **so that** settings are discoverable without scrolling through a flat list.

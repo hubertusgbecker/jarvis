@@ -3,10 +3,11 @@ Kanban User Stories
 
 .. story:: Kanban Board from YAML
    :id: US_KAN_BOARD
-   :status: draft
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
 
-   **As a** Jarvis user or agent,
+   **As a** Jarvis User,
    **I want** to define a kanban board in a YAML file and see it rendered as a
    visual board in VS Code,
    **so that** I can track work items, their status, and priority at a glance
@@ -28,14 +29,59 @@ Kanban User Stories
      a tool-driven change produces a diff limited to what actually changed —
      so I can mix hand editing and tool use without losing context or reading
      noisy diffs.
+   * AC-7: When the board on screen may be out of date, I can bring it up to
+     date with what the file contains right now, in one step, instead of
+     closing and reopening it.
+   * AC-8: I can hide or show individual statuses to focus on the columns I
+     care about, without changing the board file.
+   * AC-9: I can reorder cards between newest first and oldest first, with
+     newest first as the default.
+   * AC-10: I can inspect any card's complete details and full untruncated
+     notes in a read-only view without modifying the board file.
+
+
+.. story:: Group a Large Board into Lanes
+   :id: US_KAN_LANES
+   :status: implemented
+   :tracked_by: AREA_KANBAN
+   :priority: required
+   :links: US_KAN_BOARD
+
+   **As a** Jarvis User,
+   **I want** to group the cards of a board with many cards into horizontal
+   lanes by a field of the board or by label,
+   **so that** I can scan a long board by category instead of reading long flat
+   columns.
+
+   **Context:**
+   Boards of 30 or more cards, such as a project backlog, make every column long.
+   Grouping is a way of looking at the board, not a change to it: the board file
+   stays what the user and the tools made it (``US_KAN_BOARD`` AC-5).
+
+   **Acceptance Criteria:**
+
+   * AC-1: I can group the cards by any single-select field of the board other
+     than ``status``, or by label; until I choose, the cards are not grouped.
+   * AC-2: Inside every group I still see the status columns, so a card's group
+     and its state are visible together.
+   * AC-3: A card with several labels appears in the group of each of its labels,
+     and the total of each column still counts that card once.
+   * AC-4: A card that has no value for the chosen field, or no label, is still
+     shown, in a group of its own.
+   * AC-5: I can collapse a group and expand it again, to look at part of the
+     board.
+   * AC-6: My choice of grouping and the groups I collapsed stay as they are for
+     as long as the board stays open, also when the board is refreshed or
+     updated; a board I open again starts without grouping.
 
 
 .. story:: Convention-Based Board Discovery
    :id: US_KAN_DISCOVER
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
 
-   **As a** Jarvis user,
+   **As a** Jarvis User,
    **I want** kanban boards to be discovered automatically by placing a YAML
    file in an Actor's folder,
    **so that** I do not need to configure paths — the file's location determines
@@ -55,50 +101,58 @@ Kanban User Stories
 
 .. story:: Kanban Board Tools
    :id: US_KAN_TOOLS
-   :status: draft
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
    :links: US_ACTOR_WHOAMI
 
-   **As an** LLM operating within a Jarvis actor session,
-   **I want** tools to create, validate, and open kanban boards,
+   **As an** Actor,
+   **I want** tools to create, validate, open and maintain kanban boards,
    **so that** I can manage boards programmatically without requiring the user
    to edit YAML manually or navigate the UI.
 
    **Acceptance Criteria:**
 
-   * AC-1: ``jarvis_createKanbanBoard`` creates a new board YAML file with a
-     valid skeleton schema and returns the file path.
-   * AC-2: ``jarvis_verifyKanbanSchema`` validates a board YAML against the
-     schema and returns structured findings (errors and warnings with
-     field/line context) so the actor can fix issues iteratively.
-   * AC-3: ``jarvis_openKanbanBoard`` opens the board in the webview renderer.
-   * AC-4: All three tools take the Actor's name explicitly as
-     ``ownerName``; the calling Actor knows it from its own identity
-     (``US_ACTOR_WHOAMI``).
-   * AC-5: An unresolvable owner returns ``{ error: "actor unknown" }``.
-   * AC-6: ``jarvis_updateKanbanItem`` updates an existing item by its stable
-     integer ID so that changes can be applied without touching the full
-     board YAML manually.
-   * AC-7 (``kanban-management-tools`` CR): ``jarvis_addKanbanItem`` appends a
-     new item, assigning its ``id`` automatically so the caller never picks one.
-   * AC-8 (``kanban-management-tools`` CR): ``jarvis_deleteKanbanItem`` removes
-     an item by ``id``.
-   * AC-9 (``kanban-management-tools`` CR): ``jarvis_updateKanbanFields``
-     evolves the board's own field and option definitions, refusing changes
-     that would strand existing item values.
-   * AC-10 (``kanban-management-tools`` CR): Every board mutation an actor can
-     reasonably need is reachable through a tool, so hand-editing the YAML is
-     never the only route. Where that is not yet true, the gap is recorded
-     rather than left to be discovered — see ``REQ_KAN_FIELDS``.
+   * AC-1: I can create a new board that is valid from the start, and I am told
+     where it was created.
+   * AC-2: I can have a board checked against the board rules and get back
+     findings, each naming the field and the card it concerns and telling an
+     error from a warning, so that I can fix the board step by step.
+   * AC-3: I can bring a board up on the user's screen.
+   * AC-4: For every one of these operations I say whose board I mean by naming
+     the Actor; I know my own name from my identity (``US_ACTOR_WHOAMI``), so
+     the board is never guessed from my session.
+   * AC-5: A name that does not identify exactly one Actor is refused with a
+     clear message, and nothing is created or changed.
+   * AC-6: I can change an existing card by its stable number, without touching
+     the rest of the board.
+   * AC-7: I can add a card; its number is assigned for me, so I never pick one.
+   * AC-8: I can remove a card by its number.
+   * AC-9: I can add and remove the board's own fields and the options of a
+     field; a change that would leave a card with a value that no longer exists
+     is refused.
+   * AC-10: Every board change an actor can reasonably need is reachable through
+     a tool, so hand-editing the YAML is never the only route. The one known
+     exception is renaming a field or an option, which stays a hand edit
+     (``REQ_KAN_FIELDS`` AC-11).
+   * AC-11: When I send a call with a missing, misspelled or wrongly typed
+     parameter, I am told which parameter is wrong and nothing is changed; I do
+     not get a technical error back.
+   * AC-12: A change that would make the board invalid is refused with the
+     reason, and the board stays exactly as it was, so a tool call can never
+     leave a board that no longer opens.
+   * AC-13: Each tool's description shows one short example call, so I can see
+     the expected shape before my first attempt.
 
 
 .. story:: Query a Board Without Reading All of It
    :id: US_KAN_QUERY
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
    :links: US_KAN_TOOLS
 
-   **As an** LLM operating within a Jarvis actor session,
+   **As an** Actor,
    **I want** to ask a board for just the items I care about, and get back only
    the fields I need to identify them,
    **so that** working with a large board does not consume my context window on
@@ -116,22 +170,35 @@ Kanban User Stories
 
    * AC-1: Items can be narrowed by ``status``, by ``labels``, or by both
      together.
-   * AC-2: The result carries only enough per item to identify and triage it —
-     not the item's full contents.
+   * AC-2: By default the result carries only enough per item to identify and
+     triage it — not the item's full contents.
    * AC-3: The result size scales with the number of *matching* items, not with
      the size of the board.
    * AC-4: Asking for a narrow slice of a large board does not require reading
      the board file into context first.
    * AC-5: A query matching nothing is an ordinary empty result, not an error.
+   * AC-6: When I need the full contents of the items I have narrowed down, I can
+     ask for them explicitly; I then get the full contents of the matching items
+     only, never of the rest of the board, and never without asking.
+   * AC-7: I can ask a board which status values (its columns), which values its
+     other selection fields offer, and which labels it has, with the number of
+     cards for each, so that I can build a filter without reading the board or
+     listing its items.
+   * AC-8: Items can also be narrowed by the value of a field the board declares,
+     for example the priority: a selection field matches the option I name, a
+     text field matches the cards whose text contains the words I give. This
+     combines with the narrowing of AC-1, so that I do not have to list a whole
+     status to find the items of one priority.
 
 
 .. story:: Kanban Skill and Instructions Content
    :id: US_KAN_SKILL
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
    :links: US_KAN_TOOLS; US_MOD_SKILL_PROVISION; US_ACTOR_WHOAMI
 
-   **As an** LLM operating within a Jarvis actor session,
+   **As an** Actor,
    **I want** the kanban skill and instructions to describe the board ontology,
    the tool workflow, and the traps I can fall into,
    **so that** I can author and edit a board correctly on the first attempt
@@ -168,12 +235,13 @@ Kanban User Stories
 
 .. story:: Named Freeform Text Fields
    :id: US_KAN_TEXTFIELD
-   :status: approved
+   :status: implemented
+   :tracked_by: AREA_KANBAN
    :priority: required
    :links: US_KAN_BOARD
 
-   **As a** board author,
-   **I want** to declare named freeform text fields on a board,
+   **As a** Jarvis User,
+   **I want** to declare named freeform text fields on a board I author,
    **so that** I can record per-item prose such as a rationale or a blocker
    under a name that says what it is.
 
@@ -196,3 +264,31 @@ Kanban User Stories
      fields validate or render — existing boards behave exactly as before.
    * AC-5: The built-in ``notes`` property continues to work unchanged, so no
      existing board needs editing.
+
+
+.. story:: Turn Kanban Off for a Workspace
+   :id: US_KAN_ENABLE
+   :status: implemented
+   :tracked_by: AREA_KANBAN
+   :priority: required
+   :links: US_KAN_BOARD; US_KAN_TOOLS
+
+   **As a** Jarvis User,
+   **I want** to turn Kanban off completely for one workspace while Kanban stays
+   installed,
+   **so that** a workspace that tracks its work some other way, for example with
+   Tasks, shows no Kanban and carries nothing of it.
+
+   **Acceptance Criteria:**
+
+   * AC-1: Kanban is on until I turn it off, and turning it off in one workspace
+     leaves every other workspace as it was.
+   * AC-2: While Kanban is off, I see no Kanban command or menu entry in that
+     workspace.
+   * AC-3: While Kanban is off, an Actor in that workspace has no Kanban tool.
+   * AC-4: While Kanban is off, the workspace holds no Kanban instruction or skill
+     that Jarvis put there; a file I wrote myself is never removed.
+   * AC-5: Turning Kanban off or on takes effect at once, without reloading the
+     window.
+   * AC-6: While Kanban is off, a board file opens as plain text.
+   * AC-7: Turning Kanban off never changes or deletes a board file.

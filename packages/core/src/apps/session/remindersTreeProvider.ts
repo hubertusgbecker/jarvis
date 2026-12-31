@@ -1,9 +1,16 @@
-// Implementation: SPEC_MSG_REMINDERSVIEW
+// Implementation: DES_MSG_REMINDERSVIEW
 // Requirements: REQ_MSG_REMINDERS_VIEW
 
 import * as vscode from 'vscode';
-import { Reminder, readReminders } from './reminders';
-import { getRemindersPath } from '../../engine/core/configPaths';
+import type { AhpAutomationsPort } from '../../engine/ahp/automations';
+import { formatFullTimestamp, nextTriggerPrefix } from './nextTriggerLabel';
+
+export interface Reminder {
+    id: string;
+    text: string;
+    session: string;
+    deliverAt: string;
+}
 
 export interface ReminderNode {
     kind: 'reminder';
@@ -15,7 +22,16 @@ export class RemindersTreeProvider implements vscode.TreeDataProvider<ReminderNo
     private _onDidChangeTreeData = new vscode.EventEmitter<ReminderNode | undefined>();
     readonly onDidChangeTreeData = this._onDidChangeTreeData.event;
 
-    constructor(private readonly resolveRemindersPath: () => string | undefined = getRemindersPath) {}
+    private readonly stopChanged: () => void;
+
+    constructor(private readonly automations: AhpAutomationsPort) {
+        this.stopChanged = automations.onChanged(() => this.reload());
+    }
+
+    dispose(): void {
+        this.stopChanged();
+        this._onDidChangeTreeData.dispose();
+    }
 
     reload(): void {
         this._onDidChangeTreeData.fire(undefined);
@@ -23,7 +39,12 @@ export class RemindersTreeProvider implements vscode.TreeDataProvider<ReminderNo
 
     getChildren(element?: ReminderNode): ReminderNode[] {
         if (element) { return []; }
-        const reminders = readReminders(this.resolveRemindersPath() ?? '');
+        const reminders = this.automations.list({ kind: 'reminder' }).map(entry => ({
+            id: entry.id,
+            text: entry.text,
+            session: entry.actor,
+            deliverAt: entry.runAt,
+        }));
         return reminders.map(r => ({ kind: 'reminder' as const, reminder: r }));
     }
 
@@ -31,16 +52,21 @@ export class RemindersTreeProvider implements vscode.TreeDataProvider<ReminderNo
         const r = element.reminder;
         const truncated = r.text.length > 60 ? r.text.slice(0, 57) + '...' : r.text;
         const item = new vscode.TreeItem(
-            `${truncated} \u2014 ${r.session}`,
+            `${nextTriggerPrefix(r.deliverAt)}${truncated} \u2014 ${r.session}`,
             vscode.TreeItemCollapsibleState.None
         );
+        item.tooltip = [
+            r.text,
+            `Actor: ${r.session}`,
+            `Delivery: ${formatFullTimestamp(r.deliverAt)}`,
+        ].join('\n');
         item.description = formatCountdown(r.deliverAt);
         item.iconPath = new vscode.ThemeIcon('bell');
         item.contextValue = 'jarvisReminder';
         item.command = {
-            command: 'jarvis.openReminderFile',
-            title: 'Open in reminders file',
-            arguments: [element]
+            command: 'jarvis.openMessageActorChat',
+            title: 'Open Actor chat',
+            arguments: [{ destination: r.session }]
         };
         return item;
     }

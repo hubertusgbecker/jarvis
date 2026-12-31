@@ -3,7 +3,16 @@
 *.pyc
 
 # Actor instructions — provisioned output, source of truth is packages/core/assets/
-.github/instructions/
+.github/instructions/*
+# Project-owned process instructions (Admin)
+!.github/instructions/contract-handling.instructions.md
+!.github/instructions/actor-context-sync.instructions.md
+
+# Actor folder and shared Actor-Skills (Syspilot Setup)
+.jarvis/actors/
+
+# Actor agent bindings — Jarvis writes them from the actors folder at runtime
+.github/agents/*
 
 #environment files
 .env
@@ -21,23 +30,41 @@ out/
 # docs build artifacts
 docs/_build/
 
+# Contract statistics records (syspilot.contract-statistics)
+.syspilot/stats/
+
 # BEGIN JARVIS MANAGED (see jarvis.gitignore.autoManage)
 .jarvis/logs/
 .jarvis/messages/
+.jarvis/resources.yaml
+.jarvis/resourcelogs/
 .jarvis/state/
 .jarvis/heartbeat.yaml
 .jarvis/reminders.yaml
-.jarvis/syspilot-state.json
 jarvis-*
 !packages/*/assets/**
 # END JARVIS MANAGED
+
+# Package resources (VSIX icons/assets) — must stay tracked despite managed jarvis-* rule
+!packages/jarvis-*/
+!packages/*/resources/**/jarvis-*
+!packages/*/skills/**
+packages/*/resources/**/*.vsix
+packages/*/resources/**/*.pyc
 
 # testdata workspace runtime/scratch state (Dev Host manual testing,
 # not automated-test fixtures - those live under testdata/heartbeat/)
 testdata/.jarvis/messages/
 testdata/.jarvis/heartbeat.yaml
 testdata/.jarvis/state/
-testdata/.jarvis/syspilot-state.json
+testdata/.jarvis/resources.yaml
+testdata/.jarvis/resourcelogs/
+
+# Extension Development Host isolated extensions (launch.json --extensions-dir)
+.vscode-test/
+
+# Windows Sandbox configuration, VSIX build output and guest logs
+test-environments/windows-sandbox/.local/
 
 # OS
 Thumbs.db
@@ -46,8 +73,8 @@ Thumbs.db
 # Workspace (machine-specific)
 #Jarvis.code-workspace
 
-# testdata hook engine bridge files
-testdata/.github/hooks/jarvis-*
+# testdata test-environment VS Code settings
+testdata/.vscode/settings.json
 
 # Vitest compiled artifacts (vitest.config.ts is the source)
 vitest.config.js

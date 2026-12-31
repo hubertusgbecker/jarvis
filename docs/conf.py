@@ -22,6 +22,7 @@ extensions = [
     'sphinx.ext.graphviz',
     'sphinx_needs',
     'myst_parser',
+    'sphinxcontrib.mermaid',
 ]
 
 html_show_sourcelink = False
@@ -34,95 +35,38 @@ exclude_patterns = [
     '.venv',
     'venv',
     'changes/*',
+    'releases/*',
 ]
 
 # -- Options for HTML output -------------------------------------------------
 
 html_theme = 'furo'
 html_static_path = ['_static']
-html_css_files = ['needs-dark-mode.css']
+html_css_files = ['needs-dark-mode.css', 'mermaid.css']
 html_title = 'Jarvis'
+
+# -- Mermaid Configuration ---------------------------------------------------
+
+mermaid_height = 'auto'
+mermaid_include_elk = True
+mermaid_init_config = {
+    'startOnLoad': False,
+    'look': 'classic',
+    'layout': 'elk',
+}
 
 # -- Sphinx-Needs Configuration ----------------------------------------------
 # https://sphinx-needs.readthedocs.io/
-
-needs_types = [
-    # User Stories - WHY (Stakeholder perspective)
-    dict(
-        directive="story",
-        title="User Story",
-        prefix="US_",
-        color="#E8D5B7",
-        style="node"
-    ),
-    # Requirements - WHAT (System behavior)
-    dict(
-        directive="req",
-        title="Requirement",
-        prefix="REQ_",
-        color="#BFD8D2",
-        style="node"
-    ),
-    # Design Specifications - HOW (Technical approach)
-    dict(
-        directive="spec",
-        title="Design Specification",
-        prefix="SPEC_",
-        color="#FEDCD2",
-        style="node"
-    ),
-    # Implementation - WHERE (Code location)
-    dict(
-        directive="impl",
-        title="Implementation",
-        prefix="IMPL_",
-        color="#DF744A",
-        style="node"
-    ),
-    # Test Cases - VERIFY (Validation)
-    dict(
-        directive="test",
-        title="Test Case",
-        prefix="TEST_",
-        color="#DCB239",
-        style="node"
-    ),
-]
-
-# Fields (sphinx-needs 7.0.0+ API)
-# Implementation: SPEC_REL_SPHINXCOMPAT
+# The ontology (types, fields, statuses, build options) lives in
+# docs/Jarvis Ontology/ontology.toml — the single source for Sphinx and the syspilot skills.
+# Implementation: DES_REL_SPHINXCOMPAT
 # Requirements: REQ_REL_SPHINXCOMPAT
-needs_fields = {
-    "priority": {"nullable": True},
-    "rationale": {"nullable": True},
-    "acceptance_criteria": {"nullable": True},
-    "status": {
-        "schema": {
-            "enum": [
-                "draft", "open", "approved",
-                "implemented", "verified", "deprecated",
-            ],
-        },
-    },
-}
 
-# Require explicit IDs
-needs_id_required = True
+needs_from_toml = "Jarvis Ontology/ontology.toml"
 
-# Configure needs file output
-needs_build_json = True
-needs_build_json_per_id = True
-
-# Use Graphviz for needflow diagrams
-needs_flow_engine = "graphviz"
-
-# Configure needflow to use SVG
-needs_flow_configs = {
-    'needflow': {
-        'engine': 'dot',
-        'format': 'svg',
-    }
-}
+# The extra links of the ontology trigger sphinx-needs' deprecation notice for
+# needs_extra_links; the TOML route has no other spelling yet.
+suppress_warnings = ["needs.deprecated"]
 
 # -- MyST Parser Configuration -----------------------------------------------
 # https://myst-parser.readthedocs.io/

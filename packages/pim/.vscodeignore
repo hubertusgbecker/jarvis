@@ -1,8 +1,11 @@
 .vscode/**
 src/**
+webview/**
 node_modules/**
 tsconfig.json
 build.js
+webview-build.js
+clean.js
 **/*.map
 **/*.ts
 !out/**

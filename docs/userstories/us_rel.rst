@@ -4,6 +4,7 @@ Release User Stories
 .. story:: Documentation Publishing
    :id: US_REL_DOCS
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: mandatory
 
    **As a** Jarvis Developer,
@@ -21,6 +22,7 @@ Release User Stories
 .. story:: Extension Release
    :id: US_REL_RELEASE
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: mandatory
 
    **As a** Jarvis Developer,
@@ -31,13 +33,18 @@ Release User Stories
 
    * AC-1: Pushing a Git tag ``v*`` creates a GitHub Release automatically
    * AC-2: The release includes a ``.vsix`` file as downloadable asset
-   * AC-3: The version in ``package.json`` matches the git tag
+   * AC-3: The version in ``package.json`` matches the git tag, apart from the
+     ``-pre`` suffix that marks a pre-release (``US_REL_PRERELEASE``)
    * AC-4: The release notes list what changed
+   * AC-5: Only the User-approved title and release notes become public on the
+     GitHub Release; missing, ambiguous, wrong-channel, or mismatched notes stop
+     publication before anything becomes public.
 
 
 .. story:: Semantic Versioning
    :id: US_REL_VERSION
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: mandatory
 
    **As a** Jarvis Developer,
@@ -53,7 +60,8 @@ Release User Stories
 
 .. story:: Git Branch & Merge Workflow
    :id: US_REL_GITWORKFLOW
-   :status: implemented
+   :status: verified
+   :tracked_by: AREA_DEV
    :priority: mandatory
    :links: US_DEV_CONVENTIONS
 
@@ -69,11 +77,17 @@ Release User Stories
    * AC-3: Feature branches are kept locally after merge but NOT pushed to origin
    * AC-4: All changes including hotfixes go through the syspilot Change process — no direct commits to `main`
    * AC-5: The Release Agent documents and follows the merge strategy
+   * AC-6: Before a feature branch is integrated, the Change Contract is checked against the
+     specification: every Need the branch changed has reached the status its type requires,
+     every changed story has been validated by the User, and every changed acceptance
+     criterion the Contract executed is verified, so that the recorded evidence matches the
+     specification.
 
 
 .. story:: Self-Update Check
    :id: US_REL_SELFUPDATE
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: optional
    :links: US_REL_RELEASE; US_REL_VERSION
 
@@ -104,6 +118,7 @@ Release User Stories
 .. story:: See What Changed After an Update
    :id: US_REL_WHATSNEW
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: required
    :links: US_REL_RELEASE; US_REL_SELFUPDATE
 
@@ -166,30 +181,83 @@ Release User Stories
 
 .. story:: VS Code Marketplace Discoverability
    :id: US_REL_MARKETPLACE
-   :status: draft
+   :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: mandatory
 
    *Context: Complements US_REL_RELEASE (GitHub Releases) by adding a second
    distribution channel. The GitHub Releases auto-update path must remain
    unchanged.*
 
-   **As a** VS Code user,
+   **As a** Jarvis User,
    **I want** to find and install Jarvis directly from the VS Code Marketplace,
    **so that** I can discover and install it without visiting GitHub or downloading a
    ``.vsix`` manually.
 
    **Acceptance Criteria:**
 
-   * AC-1: ``enthali.jarvis`` is searchable on the VS Code Marketplace by name and keyword
+   * AC-1: Jarvis Core is searchable on the VS Code Marketplace by name and keyword
    * AC-2: The extension page shows a meaningful description, icon, and repository link
    * AC-3: After a release tag is pushed, the CI automatically publishes the new version
-     to the Marketplace without manual intervention
+     of Jarvis Core and of each supported add-on to the Marketplace without manual
+     intervention
    * AC-4: The existing GitHub Releases auto-update path continues to work unchanged
+   * AC-5: When a release run is repeated after a partial Marketplace failure, only
+     the versions not yet published are published, with no version bump
+
+
+.. story:: Pre-Release Channel
+   :id: US_REL_PRERELEASE
+   :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
+   :priority: required
+   :links: US_REL_RELEASE; US_REL_MARKETPLACE
+
+   *Context: Every release reaches every user. A change that only needs proving
+   in the real release pipeline — an infrastructure change, a small increment —
+   would still send an update to all of them.*
+
+   **As a** Jarvis Developer,
+   **I want** to ship a version on a pre-release channel that only users who opt
+   in receive,
+   **so that** I can prove a change in the real release pipeline without sending
+   update churn to every user.
+
+   **Acceptance Criteria:**
+
+   * AC-1: Pushing the tag ``vX.Y.Z-pre`` publishes version ``X.Y.Z`` as a
+     pre-release, on GitHub and on the Marketplace, through the same release
+     workflow; pushing ``vX.Y.Z`` publishes it as a regular release
+   * AC-2: A user who has not opted in to pre-release versions receives no
+     pre-release, through either distribution path: the Marketplace or the
+     GitHub update check
+   * AC-3: The Release Contract records the channel of each release, so that a
+     release is not published on a channel by accident
+
+
+.. story:: Opt In to Pre-Release Versions
+   :id: US_REL_PRERELEASEOPTIN
+   :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
+   :priority: required
+   :links: US_REL_PRERELEASE; US_REL_WHATSNEW
+
+   **As a** Jarvis User,
+   **I want** to opt in to pre-release versions of Jarvis,
+   **so that** I can try changes before they reach everyone.
+
+   **Acceptance Criteria:**
+
+   * AC-1: The user guide explains how to switch Jarvis Core and each installed
+     add-on to its pre-release version, and how to switch back
+   * AC-2: Reading the release notes of an installed pre-release version opens
+     the notes of that version, not a page that does not exist
 
 
 .. story:: Extension Package Contract
    :id: US_REL_PKGCONTRACT
    :status: implemented
+   :tracked_by: AREA_DISTRIBUTION
    :priority: mandatory
 
    *Context: Complements US_REL_RELEASE (GitHub Releases) and US_REL_MARKETPLACE
@@ -209,38 +277,3 @@ Release User Stories
    * AC-2: Adding a new extension to the monorepo requires no CI changes — it just
      follows the contract
    * AC-3: A packaging failure in any single extension is visible and fails the CI job
-
-
-.. story:: Legacy Extension Retirement
-   :id: US_REL_RETIRELEGACY
-   :status: draft
-   :priority: mandatory
-   :links: US_REL_SELFUPDATE
-
-   *Context: The extension was renamed from ``enthali.jarvis`` to
-   ``enthali.jarvis-core``. Users still on the obsolete ``enthali.jarvis`` ID must
-   be migrated to the renamed extension. Reuses the GitHub Releases delivery path
-   from US_REL_SELFUPDATE; the migrated user is then served by US_REL_MARKETPLACE.*
-
-   **As a** user still on the obsolete ``enthali.jarvis`` extension,
-   **I want** the final legacy release to automatically migrate me to
-   ``enthali.jarvis-core`` and then remove itself,
-   **so that** I am never stranded on the dead extension ID, and two Jarvis
-   instances never operate on the same ``.jarvis`` project data at once.
-
-   **Acceptance Criteria:**
-
-   * AC-1: The final ``enthali.jarvis`` release is a migration shim: on activation it
-     registers **no** Jarvis surfaces (no sessions view, no heartbeat, no message
-     processing) — guaranteeing only one active Jarvis instance per workspace.
-   * AC-2: The shim notifies the user that Jarvis has moved, then ensures
-     ``enthali.jarvis-core`` is installed — trying the VS Code Marketplace first, and
-     falling back to a GitHub Releases ``.vsix`` install when the Marketplace is
-     unreachable (e.g. corporate/private marketplace).
-   * AC-3: Once ``enthali.jarvis-core`` is present, the shim uninstalls itself and
-     prompts the user to reload the window.
-   * AC-4: If neither install channel succeeds, the shim does **not** uninstall
-     itself; it shows a notification with a manual-install link to
-     ``enthali.jarvis-core`` and retries the migration on the next startup.
-   * AC-5: No ``enthali.jarvis`` release is published after this final shim. The shim
-     release remains downloadable so existing users still land on it and migrate.

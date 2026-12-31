@@ -1,4 +1,4 @@
-// Implementation: SPEC_PIM_SERVICE
+// Implementation: DES_PIM_SERVICE
 // Requirements: REQ_PIM_SERVICE
 
 import * as vscode from 'vscode';
@@ -19,6 +19,15 @@ export class CategoryService {
 
     addProvider(provider: ICategoryProvider): void {
         this._providers.push(provider);
+        this._cache.invalidate();
+    }
+
+    removeProvider(provider: ICategoryProvider): boolean {
+        const index = this._providers.indexOf(provider);
+        if (index < 0) { return false; }
+        this._providers.splice(index, 1);
+        this._cache.invalidate();
+        return true;
     }
 
     hasProviders(): boolean {

@@ -1,10 +1,11 @@
 Developer Tooling Design Specifications
 =========================================
 
-.. spec:: Launch Configuration File
-   :id: SPEC_DEV_LAUNCHCONFIG
+.. design:: Launch Configuration File
+   :id: DES_DEV_LAUNCHCONFIG
    :status: implemented
-   :links: REQ_DEV_LAUNCHCONFIG; SPEC_MOD_MONOREPO
+   :details: REQ_DEV_LAUNCHCONFIG
+   :links: DES_MOD_MONOREPO
 
    **Description:**
    ``.vscode/launch.json`` provides one progressive multi-root
@@ -25,36 +26,35 @@ Developer Tooling Design Specifications
         "version": "0.2.0",
         "configurations": [
           {
-            "name": "Run Core (enthali.jarvis)",
+            "name": "Run Core (enthali.jarvis-core)",
             "type": "extensionHost",
             "args": ["--extensionDevelopmentPath=${workspaceFolder}/packages/core"],
             "outFiles": ["${workspaceFolder}/packages/core/out/**/*.js"],
             "preLaunchTask": "compile core"
           },
           {
-            "name": "Run Core + PIM",
+            "name": "Run Core + PIM + Flow",
             "args": [
               "--extensionDevelopmentPath=${workspaceFolder}/packages/core",
-              "--extensionDevelopmentPath=${workspaceFolder}/packages/pim"
+              "--extensionDevelopmentPath=${workspaceFolder}/packages/pim",
+              "--extensionDevelopmentPath=${workspaceFolder}/packages/pim-outlook-com",
+              "--extensionDevelopmentPath=${workspaceFolder}/packages/flow"
             ],
-            "preLaunchTask": "compile core+pim"
+            "preLaunchTask": "compile core+pim+flow"
           },
           {
-            "name": "Run Core + PIM + Recorder",
-            "args": ["...core", "...pim", "...recorder"],
-            "preLaunchTask": "compile core+pim+recorder"
+            "name": "Run Core + PIM + Recorder + Flow",
+            "args": ["...core", "...pim", "...pim-outlook-com", "...recorder", "...flow"],
+            "preLaunchTask": "compile core+pim+recorder+flow"
           },
           {
-            "name": "Run Core + Syspilot",
-            "args": [
-              "--extensionDevelopmentPath=${workspaceFolder}/packages/core",
-              "--extensionDevelopmentPath=${workspaceFolder}/packages/syspilot"
-            ],
-            "preLaunchTask": "compile core+syspilot"
+            "name": "Run Core + PIM + Kanban + Flow",
+            "args": ["...core", "...pim", "...pim-outlook-com", "...kanban", "...flow"],
+            "preLaunchTask": "compile core+pim+kanban+flow"
           },
           {
-            "name": "Run All (Core + PIM + Recorder + MCP + Flow + Syspilot)",
-            "args": ["...core", "...pim", "...recorder", "...mcp", "...flow", "...syspilot"],
+            "name": "Run All (Core + PIM + Recorder + MCP + Flow + Kanban)",
+            "args": ["...core", "...pim", "...pim-outlook-com", "...recorder", "...mcp", "...flow", "...kanban"],
             "preLaunchTask": "compile all"
           },
           {
@@ -73,20 +73,20 @@ Developer Tooling Design Specifications
 
    Each launch config's ``preLaunchTask`` is a ``shell`` task chaining
    ``npx tsc -p packages/<pkg>`` invocations in dependency order (core
-   first, always), one task per progressive combination — ``compile
-   core``, ``compile core+pim``, ``compile core+pim+recorder``,
-   ``compile all``. As of this CR, ``compile all`` also chains a
-   post-``tsc`` bundling step for ``packages/flow`` — the first package
-   requiring more than ``tsc`` to produce a runnable ``out/``, since its
-   webview script is esbuild-bundled rather than emitted 1:1 by ``tsc``:
+   first, always; ``packages/pim`` before ``packages/pim-outlook-com`` in
+   every PIM combination). Packages that require post-``tsc`` bundling
+   (``packages/flow``, ``packages/kanban``) or pre-compile cleaning
+   (``packages/recorder``) chain those steps directly around their own
+   ``tsc`` invocation. The ``compile all`` chain is:
 
    .. code-block:: text
 
       npx tsc -p packages/core && npx tsc -p packages/pim &&
-      npx tsc -p packages/recorder && npx tsc -p packages/mcp &&
-      npx tsc -p packages/flow &&
-      cd packages/flow && node build.js && node webview-build.js && cd ../.. &&
-      npx tsc -p packages/syspilot
+      npx tsc -p packages/pim-outlook-com &&
+      node packages/recorder/clean.js && npx tsc -p packages/recorder &&
+      npx tsc -p packages/mcp &&
+      npx tsc -p packages/flow && cd packages/flow && node build.js && node webview-build.js && cd ../.. &&
+      npx tsc -p packages/kanban && cd packages/kanban && node build.js && node webview-build.js && cd ../..
 
    The original ``npm: compile``/``npm: watch`` tasks remain for the
    retired monolith (S4b) config only.
@@ -94,19 +94,22 @@ Developer Tooling Design Specifications
    **Acceptance Criteria:**
 
    * AC-1: One ``extensionHost`` launch configuration exists per supported
-     install combination (currently: Core; Core+PIM; Core+PIM+Recorder;
-     Run All).
+     install combination (Core; Core+PIM+Flow; Core+PIM+Recorder+Flow;
+     Core+PIM+Kanban+Flow; Run All), with every PIM combination loading
+     ``packages/pim`` followed by ``packages/pim-outlook-com``.
    * AC-2: Each configuration's ``preLaunchTask`` compiles/builds exactly
      the packages it launches — no more, no fewer — in dependency order
-     (core first); for a package whose build requires steps beyond
-     ``tsc`` (e.g. ``packages/flow``'s ``build.js``/``webview-build.js``
-     esbuild bundling), those steps SHALL be chained immediately after
+     (core first; ``packages/pim`` before ``packages/pim-outlook-com``); for a
+     package whose build requires steps beyond ``tsc`` (e.g.
+     ``packages/flow`` and ``packages/kanban`` esbuild bundling or
+     ``packages/recorder`` clean), those steps SHALL be chained directly with
      that package's own ``tsc`` invocation.
-   * AC-3: "Run All" SHALL always include every package added by a
-     subsequent add-on CR (PIM → Recorder → MCP → Flow → Syspilot, in that
-     order); each new add-on package SHALL both (a) get its own progressive
-     configuration if it introduces a meaningfully distinct debugging
-     combination, and (b) always be added to "Run All"/``compile all``.
+   * AC-3: "Run All" SHALL always include every supported add-on package
+     listed in ``DES_MOD_MONOREPO`` (in dependency order: Core → PIM →
+     PIM Outlook COM → Recorder → MCP → Flow → Kanban); each new add-on
+     package SHALL both (a) get its own progressive configuration if it
+     introduces a meaningfully distinct debugging combination, and (b) always
+     be added to "Run All"/``compile all``.
    * AC-4: The retired monolith configuration/task (S4b) remains present
      for compatibility but is not extended with new packages — it targets
      the pre-split root build only.
@@ -117,10 +120,10 @@ Developer Tooling Design Specifications
      recur.
 
 
-.. spec:: Implement Agent Manual Test Step
-   :id: SPEC_DEV_IMPLTEST
+.. design:: Implement Agent Manual Test Step
+   :id: DES_DEV_IMPLTEST
    :status: implemented
-   :links: REQ_DEV_TESTSUMMARY
+   :details: REQ_DEV_TESTSUMMARY
 
    **Description:**
    Add a new step to ``syspilot.implement.agent.md`` between "Quality Gates" and
@@ -154,10 +157,10 @@ Developer Tooling Design Specifications
       Confirm all items pass?
 
 
-.. spec:: Test Protocol Format
-   :id: SPEC_DEV_TESTPROTOCOL
+.. design:: Test Protocol Format
+   :id: DES_DEV_TESTPROTOCOL
    :status: implemented
-   :links: REQ_DEV_TESTPROTOCOL
+   :details: REQ_DEV_TESTPROTOCOL
 
    **Description:**
    After the manual test ``ask_questions`` step, the Implement Agent creates
@@ -190,10 +193,10 @@ Developer Tooling Design Specifications
    * Include test protocol status in the verification report
 
 
-.. spec:: Verify Agent Protocol Check
-   :id: SPEC_DEV_VERIFYPROTOCOL
+.. design:: Verify Agent Protocol Check
+   :id: DES_DEV_VERIFYPROTOCOL
    :status: implemented
-   :links: REQ_DEV_TESTPROTOCOL
+   :details: REQ_DEV_TESTPROTOCOL
 
    **Description:**
    Update ``syspilot.verify.agent.md`` to include a test protocol check step.
@@ -211,10 +214,10 @@ Developer Tooling Design Specifications
    The check is placed after code verification and before updating statuses.
 
 
-.. spec:: Git Workflow Section in namingconventions.rst
-   :id: SPEC_DEV_CONVENTIONS
+.. design:: Git Workflow Section in namingconventions.rst
+   :id: DES_DEV_CONVENTIONS
    :status: implemented
-   :links: REQ_DEV_CONVENTIONS
+   :details: REQ_DEV_CONVENTIONS
 
    **Description:**
    Add a "Git Workflow" section to `docs/namingconventions.rst` covering the four
@@ -240,14 +243,14 @@ Developer Tooling Design Specifications
         * - No direct commits
           - All changes including hotfixes go through the syspilot Change process
 
-   <!-- Implementation: SPEC_DEV_CONVENTIONS -->
+   <!-- Implementation: DES_DEV_CONVENTIONS -->
    <!-- Requirements: REQ_DEV_CONVENTIONS -->
 
 
-.. spec:: Unified LogOutputChannel
-   :id: SPEC_DEV_LOGCHANNEL
+.. design:: Unified LogOutputChannel
+   :id: DES_DEV_LOGCHANNEL
    :status: implemented
-   :links: REQ_DEV_LOGGING
+   :details: REQ_DEV_LOGGING
 
    **Description:**
    Create a single ``LogOutputChannel`` in ``activate()`` and pass it to every module.
@@ -310,15 +313,16 @@ Developer Tooling Design Specifications
    * ``log.info('[Update] Automatic update check on activation')`` at startup
 
 
-.. spec:: Activation Events & Boot Sequence
-   :id: SPEC_DEV_ACTIVATION
-   :status: approved
-   :links: REQ_DEV_ACTIVATION; SPEC_EXP_EXTENSION; SPEC_ACTOR_SCANNER
+.. design:: Activation Events & Boot Sequence
+   :id: DES_DEV_ACTIVATION
+   :status: implemented
+   :details: REQ_DEV_ACTIVATION
+   :links: DES_EXP_EXTENSION; DES_ACTOR_SCANNER
 
    **Description:**
    Documents the declared activation events and the subsystem initialization order
    in ``activate()``. This is the single statement of the boot order;
-   ``SPEC_EXP_EXTENSION`` covers only the manifest.
+   ``DES_EXP_EXTENSION`` covers only the manifest.
 
    **Activation events** (``package.json``):
 
@@ -339,30 +343,31 @@ Developer Tooling Design Specifications
    **Boot sequence** (``src/extension.ts`` ``activate()``):
 
    1. ``vscode.window.createOutputChannel('Jarvis', { log: true })`` — shared
-      LogOutputChannel; ``initSessionLookup(...)``; path resolver; hook engine;
-      touch store.
-   2. ``new ActorScanner(configPaths.getActorsDir, () => actorTreeProvider.refresh())``,
+      LogOutputChannel; ``initSessionLookup(...)``; path resolver; the removal of
+      hook files left by earlier versions (``DES_CFG_HOOKCLEANUP``).
+   2. ``new ActorScanner(configPaths.getActorsDir, onDidChange)`` (whose
+      ``onDidChange`` callback runs ``actorTreeProvider?.refresh()``,
+      ``messageProvider.reload()``, and ``ahpClient?.publishToolsInUse()``;
+      ``DES_ACTOR_SCANNER``),
       ``new ActorTreeProvider(...)``, ``createTreeView('jarvisActors', …)`` with
-      the dynamic title (``SPEC_ACTOR_TREE``).
-   3. ``initInjectPrompt({ actors: actorScanner, … })`` (``SPEC_INJ_INJECT``).
+      the dynamic title (``DES_ACTOR_TREE``).
+   3. The Jarvis AHP client, started without blocking the activation (``DES_COM_CLIENTMODULE``).
    4. ``actorScanner.rescan()`` and ``actorScanner.startTimer(jarvis.scanInterval)``
-      (``SPEC_ACTOR_SCANNER``).
+      (``DES_ACTOR_SCANNER``).
    5. Heartbeat block (if ``jarvis.heartbeat.enabled``):
-      ``activateHeartbeat(context, messageProvider, resolveMessagesPath, log, actorScanner)``,
-      then ``scheduler.unregisterJob('Jarvis: Rescan')`` for a leftover job.
+      ``activateHeartbeat(context, messageProvider, resolveMessagesPath, log, actorScanner)``.
    6. Messages and Reminders blocks (each behind its toggle).
    7. ``checkForUpdates(context, true, log)`` — automatic update check (if enabled).
    8. Register commands, Actor tools and the remaining LM tools; configuration
-      listeners (``jarvis.actors.folder``, ``jarvis.scanInterval``,
-      ``jarvis.touchedFiles.windowDays``, hooks, gitignore).
+      listeners (``jarvis.actors.folder``, ``jarvis.scanInterval``, gitignore).
    9. Push all disposables to ``context.subscriptions``; return the
-      ``JarvisCoreApi`` (``SPEC_ENG_API``).
+      ``JarvisCoreApi`` (``DES_ENG_API``).
 
 
-.. spec:: Graceful Deactivation
-   :id: SPEC_DEV_DISPOSAL
+.. design:: Graceful Deactivation
+   :id: DES_DEV_DISPOSAL
    :status: implemented
-   :links: REQ_DEV_DISPOSAL
+   :details: REQ_DEV_DISPOSAL
 
    **Description:**
    Documents which disposables are registered in ``context.subscriptions`` and the
@@ -373,7 +378,7 @@ Developer Tooling Design Specifications
    * **Commands**: every ``registerCommand`` result in ``activate()``,
      including the Actor commands (``jarvis.newActor``,
      ``jarvis.openActorSession``, ``jarvis.openActorFile``, ``jarvis.rescan``,
-     context-menu and touched-files commands) — plus those created in
+     context-menu commands) — plus those created in
      ``activateHeartbeat``
    * **LM Tools**: every ``engine.registerTool`` result, including
      ``jarvis_createActor``, ``jarvis_listActors``

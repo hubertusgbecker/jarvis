@@ -1,29 +1,18 @@
-// Bundles the Jarvis core extension into a single out/extension.js.
+// Bundles the Jarvis core extension into out/extension.js and the standalone
+// AHP worker process entry into out/ahpWorker.js.
 // Rationale: in the npm-workspaces monorepo, vsce cannot collect hoisted
 // production deps (they resolve to ../../node_modules and are rejected). Bundling
-// inlines cron-parser, js-yaml and sql.js so the extension ships as one file and
-// can be packaged with `vsce package --no-dependencies`.
-//
-// sql.js loads a WebAssembly binary (sql-wasm.wasm) at runtime. esbuild does not
-// carry that .wasm automatically, so we copy it next to the bundle and the source
-// passes a `locateFile` that resolves to it (see engine/sessionLookup.ts).
+// inlines the runtime dependencies so the extension ships self-contained files
+// and can be packaged with `vsce package --no-dependencies`.
 
 const esbuild = require('esbuild');
-const fs = require('fs');
 const path = require('path');
 
 const outdir = path.join(__dirname, 'out');
-
-function copySqlWasm() {
-    const src = path.join(__dirname, '..', '..', 'node_modules', 'sql.js', 'dist', 'sql-wasm.wasm');
-    const dest = path.join(outdir, 'sql-wasm.wasm');
-    fs.mkdirSync(outdir, { recursive: true });
-    fs.copyFileSync(src, dest);
-    console.log(`[build] copied sql-wasm.wasm -> ${path.relative(__dirname, dest)}`);
-}
+const minify = process.argv.includes('--minify');
 
 /** @type {import('esbuild').BuildOptions} */
-const options = {
+const extensionOptions = {
     entryPoints: [path.join(__dirname, 'src', 'extension.ts')],
     bundle: true,
     outfile: path.join(outdir, 'extension.js'),
@@ -32,13 +21,25 @@ const options = {
     platform: 'node',
     target: 'node20',
     sourcemap: true,
-    minify: process.argv.includes('--minify'),
+    minify,
+    logLevel: 'info',
+};
+
+/** @type {import('esbuild').BuildOptions} */
+const workerOptions = {
+    entryPoints: [path.join(__dirname, 'src', 'engine', 'ahp', 'workerMain.ts')],
+    bundle: true,
+    outfile: path.join(outdir, 'ahpWorker.js'),
+    format: 'cjs',
+    platform: 'node',
+    target: 'node20',
+    sourcemap: true,
+    minify,
     logLevel: 'info',
 };
 
 async function main() {
-    await esbuild.build(options);
-    copySqlWasm();
+    await Promise.all([esbuild.build(extensionOptions), esbuild.build(workerOptions)]);
 }
 
 main().catch((e) => { console.error(e); process.exit(1); });

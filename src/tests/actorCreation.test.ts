@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { actorNameProblem, existingActorFolder, validateActorName, writeActorFiles } from '../../packages/core/src/engine/actors/actorCreation';
+import { actorNameProblem, existingActorFolder, validateActorName, validateWorktreeName, writeActorFiles } from '../../packages/core/src/engine/actors/actorCreation';
 import { ActorScanner } from '../../packages/core/src/engine/actors/actorScanner';
 
 const roots: string[] = [];
@@ -40,6 +40,15 @@ describe('REQ_ACTOR_CREATE: validateActorName', () => {
         expect(() => validateActorName('CON')).toThrow(/reserved Windows device name/);
         expect(() => validateActorName('con')).toThrow(/reserved Windows device name/);
     });
+
+    it('reserves skills case-insensitively for Actor and worktree names', async () => {
+        for (const name of ['skills', 'SkIlLs', ' SKILLS ']) {
+            expect(() => validateActorName(name)).toThrow(/^invalid actor name: .*reserved for shared Actor-Skills/);
+            expect(actorNameProblem(name)).toMatch(/^invalid actor name: .*reserved for shared Actor-Skills/);
+            await expect(validateWorktreeName(name, '')).rejects.toThrow(/^invalid worktree name: .*reserved for shared Actor-Skills/);
+        }
+        expect(() => validateActorName('skills-team')).not.toThrow();
+    });
 });
 
 describe('REQ_ACTOR_CREATE: actorNameProblem (InputBox validator)', () => {
@@ -67,15 +76,15 @@ describe('REQ_ACTOR_CREATE: writeActorFiles', () => {
         expect(fs.readFileSync(path.join(target, 'context.md'), 'utf8')).toBe('# New Actor\n\nA summary\n');
     });
 
-    it('writes an empty summary when omitted', async () => {
+    it('writes the summary into actor.yaml and context.md', async () => {
         const actorsFolder = fs.mkdtempSync(path.join(os.tmpdir(), 'jarvis-actor-create-'));
         roots.push(actorsFolder);
 
-        const target = await writeActorFiles(actorsFolder, { name: 'Quiet Actor' });
+        const target = await writeActorFiles(actorsFolder, { name: 'Quiet Actor', summary: 'Calm' });
 
         const yaml = fs.readFileSync(path.join(target, 'actor.yaml'), 'utf8');
-        expect(yaml).toContain('summary: ""');
-        expect(fs.readFileSync(path.join(target, 'context.md'), 'utf8')).toBe('# Quiet Actor\n\n');
+        expect(yaml).toContain('summary: "Calm"');
+        expect(fs.readFileSync(path.join(target, 'context.md'), 'utf8')).toBe('# Quiet Actor\n\nCalm\n');
     });
 });
 

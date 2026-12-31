@@ -1,0 +1,108 @@
+# Change Contract
+
+This Contract follows the [Contract Documents](contract-documents.md) method.
+It governs every versioned source, specification, or documentation change.
+
+## Definitions
+
+- **Operation Mode:** `user-guided` involves the User in decisions;
+  `autonomous` pauses only when genuinely unsure; `unattended` records
+  `USER REVIEW REQUIRED`, takes the simplest reversible path, and leaves User
+  checks open. The User agrees one mode before start.
+- **Start gate:** no other Goal starts before `Intent & Release` is
+  `checked @ <sha>` by User. Project Manager opens the Contract in the User's
+  editor when requesting release.
+- **Execution topology:** Project Manager acquires an available crew lock,
+  creates the feature branch in `<repo>.worktrees/<crew>`, leaves the main
+  checkout on `development`, and acquires the integration lock only to
+  integrate and push. Crew Actors never acquire their own crew lock.
+- **Look-back:** If findings remain open in review round 3, before handing
+  back, Quality shall commission a fresh subagent with the Intent, handover
+  log, findings history, and current diff asking *"What is the actual problem?
+  Do we know the root cause? Is there a simpler way, including dropping a part
+  or a requirement?"*. Quality revises its findings accordingly and records the
+  outcome as a `Look-back:` row in `### Findings & Final Approval`. Intent stays
+  fixed unless changed by User; the max-5 rounds limit is unchanged.
+
+## Template (Part 2)
+
+# Change Contract: {NAME}
+
+**Status:** active | blocked | closed<br>
+**Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
+**Current responsibility:** Project Manager<br>
+**Current blocker:** none | {action needed}<br>
+**Created:** {DATE}<br>
+**Assigned crew:** {crew}<br>
+**Branch:** {feature branch} | n/a ({reason})<br>
+**Operation Mode:** user-guided | autonomous | unattended<br>
+
+## Handover log
+
+| Date-Time | From Actor | To Actor | Note |
+|---|---|---|---|
+
+## Resources
+
+| Resource | Held by | Status |
+|---|---|---|
+| {crew} | Project Manager | held / released |
+| `development` | Project Manager | not held / held at closure / released |
+
+## Intent
+
+**Intent:** {what needs to change and why}.<br>
+**Oracle:** {observable result proving the shared Intent}.
+
+## Goals
+
+| Goal | Owner | Oracle | Checked by | Status |
+|---|---|---|---|---|
+| **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | open |
+| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | open / n/a (reason) |
+| **Design Review** | Developer | One round before `Implementation` (independent of `Infrastructure Impact`, sequential under single-writer `Current responsibility`): `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"` when none are proposed) with what each drops, and Architect records accept/reject decisions with reasons. `n/a (reason)` is reserved for skipping the Goal itself. Exception: checked by Architect rather than Quality. | Architect | open / n/a (reason) |
+| **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open / n/a (reason) |
+| **Implementation** | Developer | Code/templates realize the specification. | Quality | open / n/a (reason) |
+| **User Documentation** | Technical Writer | Affected guides and available documentation links are coherent, reviewed, and build cleanly. | Quality | open / n/a (reason) |
+| **Acceptance Testing** | Tester | Domain checks, adversarial unautomated-behavior walkthroughs, and one full-suite gate prove the outcome. | Quality | open / n/a (reason) |
+| **User Validation** | Quality | Observable outcome is presented from the crew worktree and accepted directly by User. | User | n/a (not requested; validated before Release) |
+| **Integration & Closure** | Project Manager | All other active Goals are checked; feature is squash-integrated, pushed, statistics recorded, and locks released. | — | open |
+
+## Records
+
+### Impact
+
+Impact query: {start IDs; direction; depth}
+
+| Artifact or Need | Disposition | Rationale | Commit |
+|---|---|---|---|
+
+### Architecture Decision Records (ADR)
+
+| Decision | Rationale | Commit |
+|---|---|---|
+
+### Design Decision Records (DDR)
+
+| Decision | Rationale | Commit |
+|---|---|---|
+
+### Design Review
+
+| Suggestion | Drops | Architect decision | Reason | Commit |
+|---|---|---|---|---|
+
+### Infrastructure & Tooling
+
+| Surface | Change or assessment | Rationale | Commit |
+|---|---|---|---|
+
+### Verification
+
+| Owner | Command, walkthrough, or review | Outcome | Commit |
+|---|---|---|---|
+
+### Findings & Final Approval
+
+| Round | Severity | Goal | Owner | Finding or approval | Commit |
+|---|---|---|---|---|---|

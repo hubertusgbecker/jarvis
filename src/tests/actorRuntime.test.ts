@@ -7,7 +7,7 @@ import * as vscodeMock from 'vscode';
 import { LanguageModelTextPart } from './__mocks__/vscode';
 import { ActorScanner } from '../../packages/core/src/engine/actors/actorScanner';
 import { getValidDestinations, combineValidDestinations } from '../../packages/core/src/engine/sessions/sessionLookup';
-import { createListActorsHandler, createActorHandler } from '../../packages/core/src/engine/actors/actorRuntime';
+import { createActorHandler } from '../../packages/core/src/engine/actors/actorRuntime';
 
 const roots: string[] = [];
 
@@ -28,35 +28,6 @@ function writeActor(root: string, relativeFolder: string, name: string): void {
     fs.mkdirSync(folder, { recursive: true });
     fs.writeFileSync(path.join(folder, 'actor.yaml'), `name: ${name}\n`);
 }
-
-describe('SPEC_ACTOR_LISTTOOL: createListActorsHandler', () => {
-    it('returns actors with name, summary, agent, folder, id — direct children only', async () => {
-        const root = makeRoot();
-        writeActor(root, 'Direct Folder', 'Direct Actor');
-        writeActor(root, 'archive/Nested Folder', 'Nested Actor');
-        const actorScanner = new ActorScanner(() => root, () => {});
-        await actorScanner.rescan();
-
-        const log = { info: vi.fn() };
-        const handler = createListActorsHandler(actorScanner, log);
-        const result = await handler(
-            {} as vscode.LanguageModelToolInvocationOptions<unknown>,
-            {} as vscode.CancellationToken,
-        );
-        const payload = JSON.parse((result.content[0] as LanguageModelTextPart).value);
-
-        expect(payload.actors).toEqual([
-            {
-                name: 'Direct Actor',
-                summary: '',
-                agent: 'Direct Actor',
-                folder: path.join(root, 'Direct Folder'),
-                id: path.join(root, 'Direct Folder', 'actor.yaml'),
-            },
-        ]);
-        expect(log.info).toHaveBeenCalledWith('[ACTOR] listActors: 1 Actor(s)');
-    });
-});
 
 describe('REQ_AUT_HEARTBEAT_RESOLVER_REUSE AC-3: Actor-only destination validation', () => {
     it('lists every unambiguous Actor name and excludes duplicates', async () => {
@@ -83,7 +54,7 @@ describe('REQ_AUT_HEARTBEAT_RESOLVER_REUSE AC-3: Actor-only destination validati
     });
 });
 
-describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
+describe('DES_ACTOR_CREATETOOL: createActorHandler', () => {
     function makeDeps(root: string, overrides: Partial<Parameters<typeof createActorHandler>[0]> = {}) {
         const actorScanner = new ActorScanner(() => root, () => {});
         return {
@@ -94,6 +65,7 @@ describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
                 actorScanner,
                 openActorSession: vi.fn(async () => {}),
                 openSessionOnCreate: () => true,
+                listModels: vi.fn(async () => [{ vendor: 'copilot', model: 'gpt-x' }]),
                 log: { info: vi.fn(), warn: vi.fn() },
                 ...overrides,
             },
@@ -103,7 +75,7 @@ describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
 
     it('creates actor.yaml and context.md, rescans, and opens the session', async () => {
         const root = makeRoot();
-        (vscodeMock.workspace as any).workspaceFolders = [{ uri: { fsPath: root } }];
+        Object.assign(vscodeMock.workspace, { workspaceFolders: [{ uri: { fsPath: root } }] });
         const { deps, actorScanner } = makeDeps(root);
         const handler = createActorHandler(deps);
 
@@ -123,13 +95,13 @@ describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
 
     it('is idempotent: an existing folder yields created:false and no session open', async () => {
         const root = makeRoot();
-        (vscodeMock.workspace as any).workspaceFolders = [{ uri: { fsPath: root } }];
+        Object.assign(vscodeMock.workspace, { workspaceFolders: [{ uri: { fsPath: root } }] });
         writeActor(root, 'Existing Actor', 'Existing Actor');
         const { deps } = makeDeps(root);
         const handler = createActorHandler(deps);
 
         const result = await handler(
-            { input: { name: 'Existing Actor' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
+            { input: { name: 'Existing Actor', summary: 'S' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
             {} as vscode.CancellationToken,
         );
         const payload = JSON.parse((result.content[0] as LanguageModelTextPart).value);
@@ -143,6 +115,27 @@ describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
         expect(deps.openActorSession).not.toHaveBeenCalled();
     });
 
+    it('refuses a blank summary and an unlisted model before writing anything, and queries no catalog without a model', async () => {
+        const root = makeRoot();
+        Object.assign(vscodeMock.workspace, { workspaceFolders: [{ uri: { fsPath: root } }] });
+        const { deps } = makeDeps(root);
+        const handler = createActorHandler(deps);
+        const call = (input: object) => handler({ input } as vscode.LanguageModelToolInvocationOptions<unknown>, {} as vscode.CancellationToken);
+
+        await expect(call({ name: 'A1', summary: '   ' })).rejects.toThrow(/invalid actor summary:/);
+        await expect(call({ name: 'A1', summary: 'S', model: 'nope' })).rejects.toThrow(/model not available: "nope"/);
+        expect(fs.existsSync(path.join(root, 'A1'))).toBe(false);
+        expect(deps.appendMessage).not.toHaveBeenCalled();
+
+        await call({ name: 'A2', summary: 'S' });
+        expect(deps.listModels).toHaveBeenCalledTimes(1);
+
+        const failing = makeDeps(root, { listModels: async () => { throw new Error('boom'); } });
+        await expect(createActorHandler(failing.deps)({ input: { name: 'A3', summary: 'S', model: 'gpt-x' } } as vscode.LanguageModelToolInvocationOptions<unknown>, {} as vscode.CancellationToken))
+            .rejects.toThrow(/model catalog not available/);
+        expect(fs.existsSync(path.join(root, 'A3'))).toBe(false);
+    }, 10_000);
+
     it('rejects an invalid actor name', async () => {
         const root = makeRoot();
         const { deps } = makeDeps(root);
@@ -154,28 +147,46 @@ describe('SPEC_ACTOR_CREATETOOL: createActorHandler', () => {
         )).rejects.toThrow(/invalid actor name/);
     });
 
+    it('rejects the reserved skills name without altering the shared directory', async () => {
+        const root = makeRoot();
+        const shared = path.join(root, 'skills');
+        fs.mkdirSync(shared);
+        fs.writeFileSync(path.join(shared, 'keep.txt'), 'shared');
+        const { deps } = makeDeps(root);
+        const handler = createActorHandler(deps);
+
+        await expect(handler(
+            { input: { name: 'SkIlLs', summary: 'S', initialMessage: 'hello' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
+            {} as vscode.CancellationToken,
+        )).rejects.toThrow(/^invalid actor name: .*reserved for shared Actor-Skills/);
+        expect(fs.readFileSync(path.join(shared, 'keep.txt'), 'utf8')).toBe('shared');
+        expect(fs.existsSync(path.join(shared, 'actor.yaml'))).toBe(false);
+        expect(deps.appendMessage).not.toHaveBeenCalled();
+        expect(deps.openActorSession).not.toHaveBeenCalled();
+    });
+
     it('does not open a session when openSessionOnCreate is false', async () => {
         const root = makeRoot();
-        (vscodeMock.workspace as any).workspaceFolders = [{ uri: { fsPath: root } }];
+        Object.assign(vscodeMock.workspace, { workspaceFolders: [{ uri: { fsPath: root } }] });
         const { deps } = makeDeps(root, { openSessionOnCreate: () => false });
         const handler = createActorHandler(deps);
 
         await handler(
-            { input: { name: 'Quiet Actor' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
+            { input: { name: 'Quiet Actor', summary: 'S' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
             {} as vscode.CancellationToken,
         );
 
         expect(deps.openActorSession).not.toHaveBeenCalled();
     }, 10_000);
 
-    it('an agent input is ignored: it is neither validated nor written (SPEC_ACTOR_CREATETOOL AC-5)', async () => {
+    it('an agent input is ignored: it is neither validated nor written (DES_ACTOR_CREATETOOL AC-5)', async () => {
         const root = makeRoot();
-        (vscodeMock.workspace as any).workspaceFolders = [{ uri: { fsPath: root } }];
+        Object.assign(vscodeMock.workspace, { workspaceFolders: [{ uri: { fsPath: root } }] });
         const { deps } = makeDeps(root);
         const handler = createActorHandler(deps);
 
         const result = await handler(
-            { input: { name: 'Odd Agent Actor', agent: 'nonexistent' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
+            { input: { name: 'Odd Agent Actor', summary: 'S', agent: 'nonexistent' } } as vscode.LanguageModelToolInvocationOptions<unknown>,
             {} as vscode.CancellationToken,
         );
 

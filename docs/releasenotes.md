@@ -1,5 +1,455 @@
 # Release Notes
 
+## v0.45.2 (Pre-Release) - Calendar Writing and Mail Replies in Jarvis PIM, Steadier Actor Chats, and Kanban Filters
+
+*2026-12-28*
+
+### Changes
+
+**Agent Host and message delivery**
+
+- **Messages no longer stay stuck:** inbox messages that stayed undelivered despite repeated **Play** clicks, and notified batches that stalled or were orphaned, are now recovered and delivered.
+- **Actor agent mode is kept:** an Actor chat no longer loses its custom agent on Heartbeat or Reminder turns, and the agent picker shows the Actor's agent.
+- **Faster, calmer restart:** after a restart Jarvis no longer scans idle chats for earlier failures and gives its tools only to Actor chats in use. Additional chat error states are captured and shown in the ACTORS tree once a message is delivered or gets stuck.
+
+**Actors in the sidebar**
+
+- **New Actors are found at once:** an Actor you add by writing its `actor.yaml` on disk is visible to the next `jarvis_listActors` call and accepted by the first `jarvis_sendMessage`, without waiting for `jarvis.scanInterval`.
+- **Agent file in the right folder:** in a multi-root workspace, an Actor's `.github/agents/<Name>.agent.md` is looked for and created in the Actor's own folder, even when another folder has an agent file with the same name.
+- **Older recent files grouped by month and year:** in the ACTORS view, recent files from earlier days are grouped under months and years instead of one long Older list.
+- **Clearer Today row:** the first recent-files row reads `Today` with a folder icon and a file count; the date is in its tooltip.
+
+**Calendar**
+
+- **Actors can write your calendar:** with Jarvis PIM Outlook COM, an Actor can create, update, tag, categorize and delete your own appointments, and can propose meetings with participants, changes to meetings already sent, and cancellations. Proposals wait in the Calendar view until you press **Send to participants**; an Actor cannot send, cancel for others or answer invitations. A change to an appointment without participants takes effect in Outlook at once and has no Undo.
+- **Calendar view for proposals:** the Calendar view lists those proposals with their **Send to participants** button; open it with **Jarvis: Open Calendar** or the **Calendar** button in the ACTORS title bar.
+
+**Mail**
+
+- **New interactive Mail Reply view:** an Actor can prepare a reply to a mail as a proposal held in Jarvis. A red mail mark appears on the Actor, and the Mail Reply view lets you read and edit the proposed reply directly before you click **Open in Outlook** (or **Discard**). Jarvis still never sends or deletes mail.
+
+**Kanban**
+
+- **Card details, filter and sort:** click a card to open a new read-only detail pane with its full notes. A board also has a filter field, a **Sort** selector (newest or oldest first), and **Refresh Kanban Board**, which reads the file again at once.
+
+**Actor skills and tools**
+
+- **Actor skills in three tiers:** the bundled skill for building Actor skills explains private, shared and workspace-wide (`.github/skills/`) skills first and agrees the target tier with you before writing.
+- **Better tool search:** Actors now search for a deferred tool before reporting it missing, so mail and calendar tools are found more reliably.
+
+### Limits
+
+- This is a pre-release: please report anything unexpected.
+
+---
+## v0.45.1 (Pre-Release) - Default PIM Actor Is Now Opt-In
+
+*2026-12-23*
+
+### Changes
+
+- **No more surprise `Jarvis` actor:** Jarvis PIM no longer creates a default actor on its own. `jarvis.pim.defaultActor` is now empty by default, so fresh workspaces and workspaces that do not use PIM triage get no new actor folder. This changes the default from 0.45.0.
+- **Opt in when you want it:** Set `jarvis.pim.defaultActor` to a name, for example `Jarvis` or `Inbox`, and PIM creates that actor with its starter triage workflow if it is missing, and sends it mail sorting findings as before.
+
+### Limits
+
+- A `Jarvis` actor that an earlier version already created stays as it is; Jarvis does not remove or change it. If you want to keep using it for triage, set `jarvis.pim.defaultActor` to `Jarvis`.
+- Jarvis PIM remains ALPHA: mail is draft-only (no send or delete), and Calendar is read-only.
+- Shared Microsoft To Do lists that live only in the cloud are not available through classic Outlook COM.
+- This is a pre-release: please report anything unexpected.
+
+---
+## v0.45.0 (Pre-Release) - Calendar and Tasks in Jarvis PIM, a Steadier Agent Host Connection, and Quick-Send Buttons
+
+*2026-12-23*
+
+### Changes
+
+**Agent Host connection**
+
+- **A connection that stays up:** Jarvis keeps the Agent Host connection alive while you are idle, reconnects cleanly, and no longer stalls multi-actor workflows with "running on another client... skip?" prompts.
+- **Isolated from editor stalls:** The Agent Host connection now runs in its own worker process, so a long-running task in the editor (for example a slow Git or build step) no longer drops it.
+- **Actor sessions you can configure:** Heartbeat and automation messages now carry the actor's own agent. Two opt-in settings, `jarvis.actors.autoApprove` and `jarvis.actors.sandboxOff`, set *Allow All* and turn the sandbox off on actor sessions; both are off by default.
+- **Simpler message delivery:** The `jarvis_receiveMessage` tool is removed. Messages are delivered directly into the actor's chat, and pausing or resuming delivery stays under your control in the Messages view.
+
+**Actors in the sidebar**
+
+- **Quick-send for mail:** An actor with unread mail or a flagged mail shows a mail or flag button that opens the actor and sends a configurable prompt (`jarvis.pim.mail.quickSendUnreadText`, `jarvis.pim.mail.quickSendFlaggedText`).
+- **Quick-send for tasks:** An actor with overdue, due-today or upcoming tasks shows a button that sends a configurable prompt (`jarvis.pim.tasks.quickSendUrgentText`, `jarvis.pim.tasks.quickSendSoonText`).
+- **Bell icons for tasks:** Urgent tasks show an orange `bell-dot`, upcoming ones a `bell`, so you can tell them apart at a glance.
+- **A calmer actor tree:** Under each actor, recent files appear as today's date and one collapsed `Older` node; the `Agent` folder, the flat `Touched` row and the four `jarvis.actors.recentFiles*` settings are gone.
+- **Next trigger time first:** Items under HEARTBEAT and REMINDERS start with their next trigger time, with the full schedule in the tooltip.
+- **Actor details for coordinators:** `jarvis_listActors` can optionally return each actor's full `actor.yaml` from your own workspace (`includeYaml`).
+- **Better actor memory:** Actors now record the lesson behind a decision, not just what happened, and consolidate older entries a newer insight supersedes. The bundled memory instructions no longer require Git, so actor folders on OneDrive and other non-Git locations work cleanly.
+
+**Calendar**
+
+- **Read your calendar:** Actors can read your Outlook calendar through `jarvis_pim_calendar`, including recurring events that began before the requested window. Nothing is ever changed or sent.
+- **A calendar view:** A new read-only Day and Working-Week view shows events, all-day items and actor badges, and opens an event in Outlook with one click.
+- **Choose your calendars:** One visible-calendar setting, `jarvis.pim.calendar.visible` (default `@Default`), applies to the view and to actors; the cache keeps the view fresh without reloading.
+
+**Tasks**
+
+- **Tasks under your actors:** Tasks appear in a redesigned Task View and in a `Tasks` folder under each actor, with a four-level checklist indicator.
+- **Choose your task lists:** `jarvis.pim.tasks.visible` and a `Lists` filter in the Task View narrow the lists you see; by default all lists are active. A new `TASKS` sidebar view and a checklist button on ACTORS reach unassigned tasks.
+- **Reliable task loading:** Tasks no longer come up empty on a cold start or manual refresh, redundant Outlook reads are avoided, and the sidebar shows a clear empty state.
+- **Long titles stay readable:** A long task subject wraps and the field grows with the text.
+- **Refresh buttons:** CATEGORIES and TASKS have working refresh icons.
+
+**Mail and Outlook**
+
+- **Faster Outlook:** Outlook COM operations share one long-lived session instead of starting PowerShell on every call.
+- **More mail tools for actors:** Actors can search mail across folders, read whole conversations, and see the Sent folder (`@Sent`); apply read, flag and scope changes to many mails at once; and prepare forward drafts or add `cc` to reply drafts. Nothing is ever sent or deleted.
+- **Dependable mail handles:** Mail references are short and safe for models to repeat, unknown accounts report `notFound`, and PDF and other document attachments can be saved instead of being skipped as inline images.
+- **Certificate-protected mail:** Once you unlock an S/MIME mail in Outlook, actors can read it; an explicit unlock option on `reveal` asks Outlook for your PIN, while background reads never open a dialog.
+- **No Inbox leaks:** `@Inbox` lists and searches no longer include mails that sit in actor subfolders.
+- **Actor scopes in folders and categories:** Map actors to Outlook folders, categories or both (`jarvis.outlook.scope.useFolders`, `jarvis.outlook.scope.useCategories`); Jarvis manages only its own categories and keeps them in sync with the folders.
+- **Shorter category names:** Actor categories use a short `* ` prefix such as `* GenAI` instead of `Jarvis: `, so they stay readable in narrow panes.
+- **A ready-made PIM actor:** Enabling Jarvis PIM creates a default actor (`Jarvis` by default, configurable) with a starter triage workflow, and sync conflicts such as duplicate assignments are reported to it once per sync.
+
+**Kanban**
+
+- **Kanban off per workspace:** `jarvis.kanban.enabled` turns Kanban off for one workspace: its tools, menus and provisioned files go away.
+- **Safer Kanban tools:** Bad tool arguments fail with a clear message, writes are validated and rolled back on failure, and tool descriptions include example calls.
+- **Scrollbar at the bottom:** The Kanban board's horizontal scrollbar stays pinned to the bottom while each column scrolls on its own.
+
+**Docs and maturity**
+
+- **Jarvis PIM is now ALPHA:** The maturity label changes from EXPERIMENTAL to ALPHA; the documentation cites the Hewitt, Bishop and Steiger (1973) Actor paper that inspired Jarvis.
+
+### Limits
+
+- Jarvis PIM remains ALPHA: mail is draft-only (no send or delete), and Calendar is read-only.
+- Shared Microsoft To Do lists that live only in the cloud are not available through classic Outlook COM.
+- Mail and calendar access is Windows-only and needs classic Outlook with the `Jarvis PIM Outlook COM` extension.
+- Removed: the `jarvis_receiveMessage` tool and the `jarvis.actors.recentFiles*` settings. Update prompts or skills that still call the tool.
+- This is a pre-release: please report anything unexpected, especially S/MIME mail, task views, quick-send buttons, long task titles and the worker-process connection, which still need live checks.
+
+---
+
+## v0.44.0 (Pre-Release) - Guided Mail Skill and Mail Attachments
+
+*2026-12-17*
+
+### Changes
+
+- **Consistent Outlook name:** The classic Outlook extension now appears as `Jarvis PIM Outlook COM` everywhere.
+- **A mail skill that guides your actors:** Actors work through your mail topic by topic with a sensible default walkthrough, and you can add your own rules in a workspace file that survives updates.
+- **Attachments within reach:** Actors can see which attachments a message carries and save them to disk, with safety checks on size, location, and file type.
+
+### Limits
+
+- Mail access is Windows-only and needs classic Outlook with the `Jarvis PIM Outlook COM` extension installed.
+- Attachments can be listed and saved only; actors never modify or open them. Search, conversation threads, forwarding, and bulk operations are not available yet.
+- This is a pre-release: please report anything unexpected with real mailboxes, where wider validation happens.
+
+---
+
+## v0.43.0 (Pre-Release) - Actors Read and Draft Mail, Faster Message Flow, and Chat Session Reset
+
+*2026-12-16*
+
+### Changes
+
+- **Faster Message Flow:** Large message archives open quickly and stay current as new messages arrive, without periodic reloading.
+- **Mail for your actors:** Actors can now read your Outlook mail — list and open messages and browse accounts and folders — through the bundled mail skill.
+- **Triage without sending:** Actors can mark mail read, set flags, assign mail to actors, and prepare reply drafts. Nothing is ever sent or deleted on your behalf.
+- **Steadier mail indicators:** Actor Tree mail icons keep their last state when Outlook is slow to answer, and Outlook gets more time to respond.
+- **Reset an actor's chat:** Use *Delete Chat Session...* on an actor in the Actor Tree to start fresh, with a confirmation and an immediate refresh.
+- **For provider authors:** The PIM provider API moves to version 2 and replaces version 1 directly; classic Outlook support now appears as `Jarvis PIM - Outlook COM`.
+
+### Limits
+
+- Mail access is Windows-only and needs classic Outlook with the `Jarvis PIM - Outlook COM` extension installed.
+- Search, conversation threads, attachments, forwarding, and bulk operations are not available yet.
+- This is a pre-release: please report anything unexpected with real mailboxes, where wider validation happens.
+
+---
+
+## v0.42.0 - Pluggable PIM Providers, Agents-Window Flow, and Shared Actor Skills
+
+*2026-12-12*
+
+### Changes
+
+- **Pluggable PIM providers and separate Outlook COM extension:** Jarvis PIM now exposes a versioned provider API and no longer bundles classic Outlook COM code. Install the new `Jarvis PIM — Outlook COM` extension only on machines that use classic Outlook, and toggle its categories, tasks, and mail indicators live without reloading VS Code. Upgrading users must turn on Outlook integration after installing (it starts off by default; mail indicators follow this main switch) and opt back into Outlook Categories, as the previous Categories setting is not migrated (see the PIM guide for setting details).
+- **Per-asset instruction and skill controls:** Choose which bundled actor instructions and skills are provisioned to your workspace directly from the Settings UI, with clear notifications if an existing unowned file prevents overwriting.
+- **Message Flow and Message Log in the Agents Window:** Open Message Flow and Message Log from the Command Palette inside the VS Code Agents Window. Both viewers automatically follow session and workspace switches, including Git worktrees, and preserve per-session working-set state.
+- **Shared and private Actor-Skills:** Maintain reusable skills once at the workspace actors level or keep private skills inside an individual actor folder, indexed from each actor's `context.md` with flexible external document references.
+- **Retired legacy migration shim:** The deprecated `enthali.jarvis` migration shim is removed; Jarvis now ships the seven Marketplace extensions directly.
+- **Previously in v0.41.0 pre-release:** Capabilities introduced in `v0.41.0-pre` now reach the stable channel for `v0.40.0` users, including native VS Code Agent Host reminders and heartbeats, direct message delivery with queued batching, Message Flow activity for reminders, heartbeats, and prompts, and Actors view activity grouping and priority sorting.
+
+### Limits
+
+- Classic Outlook COM integration remains Windows-only and requires the separate `Jarvis PIM — Outlook COM` extension alongside `Jarvis PIM` (Outlook integration starts off by default and does not migrate the previous Categories setting).
+- Reminders and heartbeats require a connected VS Code Agent Host with automation support in an open folder or workspace; legacy reminder and heartbeat YAML files are retired, not migrated automatically, and existing schedules must be recreated (see the Core guide for scheduling options).
+- Recent actor file history tracks structured file tool calls only, not files changed solely through shell commands.
+- Shared resource coordination runs through a single main VS Code window per workspace, and interrupted wake-up recovery is at-least-once.
+- Cross-workspace messaging is same-machine only, steering delivery requires provider support, and Jarvis Recorder remains Windows-only (reopen finished transcripts on demand after a restart).
+
+---
+
+## v0.41.0 (Pre-Release) - Native Automations, Direct Message Batching, and Actor Skills
+
+*2026-12-11*
+
+### Changes
+
+- **Native automations:** Reminders and heartbeats now run through VS Code Agent Host and stay scheduled across reloads.
+- **Automations at a glance:** See reminders and heartbeats under each actor or in their dedicated views. Hide them in either place without stopping scheduled delivery.
+- **Fewer interruptions in busy chats:** Actor messages arrive directly in the target chat. If the actor is busy in queued mode, waiting messages arrive together in the next turn.
+- **More activity in Message Flow:** See reminders, heartbeats, and user prompts alongside actor messages. User prompt text stays out of the log by default.
+- **Reusable actor skills:** Capture recurring workflows as private skills, or move them into the shared workspace without reformatting. A bundled authoring skill helps you get started.
+- **A tidier Actors view:** Older activity days are grouped together, and you can now use recent activity to sort actors within each priority group.
+
+### Limits
+
+- Reminders and heartbeats require a connected VS Code Agent Host with automation support in an open folder or workspace. Legacy reminder and heartbeat YAML files and local script, command, or agent step runners are retired and not migrated automatically (see the Core guide for scheduling options).
+- Recent actor file history tracks structured file tool calls only, not files changed solely through shell commands.
+- Shared resource coordination runs through a single main VS Code window per workspace, and interrupted wake-up recovery is at-least-once.
+- Cross-workspace messaging is same-machine only, steering delivery requires provider support, and Jarvis Recorder is Windows-only (reopen finished transcripts on demand after a restart).
+
+---
+
+## v0.40.0 - Actor Recent Files, Priority Sorting, and Stable Resource Coordination
+
+*2026-12-10*
+
+### Features
+
+- **actors-tree-recent-files**: Renames each Actor's `Files` node in the ACTORS view to `Context` and adds lazy `Touched` (collapsed by default) and per-day `YYYY-MM-DD` nodes (today expanded) read directly from Agent Host session history with live updates and restart persistence. Shows existing files from the last `jarvis.actors.recentFilesDays` local calendar days (default `7`) in a compact relative folder tree with an `External` group (hiding the Actor's own context folder by default via `jarvis.actors.recentFilesHideContext`, with independent `jarvis.actors.recentFilesShowTouched` and `jarvis.actors.recentFilesShowByDate` toggles), action-time and tool-kind tooltips (`view`, `edit`, `create`), standard `vscode.open` handling, and **Open With...**, **Reveal in Explorer**, and **Reveal in File Explorer** context actions.
+- **actors-tree-sort-toggle**: Adds a session-only sort toggle in the ACTORS view title bar switching between alphabetical order (default, resets on VS Code restart) and two-level priority sorting (`error` > `waiting` > `working` > `mark` > `indicator` > `idle`, then higher add-on `priority` such as PIM `flag` above `mail`, then case-insensitive alphabetical) within root Actors and each worktree group.
+- **messages-tree-show-sender**: Waiting message rows in the Messages view now display the sender (preserving `@worktree` and `:workspace` qualifiers, or `unknown` when empty) alongside a truncated preview, with the sender and full message text in the tooltip.
+- **resources-feature-toggle**: Adds `jarvis.resources.enabled` (default `true`) so workspaces that do not use shared resources can turn the feature off (on reload) to omit the **Resources** view, commands, watcher, `jarvis_*Resource` tools, and always-on resource instructions while removing previously provisioned copies across the workspace and worktrees. Also adds the interchangeable-resource pool protocol to `jarvis-actor.resources.instructions.md` so Actors request pool members one by one, stop on the first grant, idle only when all requested candidates return `queued`, and keep one held member while releasing all others.
+- **Previously in v0.39.0 pre-release**: Capabilities introduced in `v0.39.0-pre` now reach the stable channel for `v0.38.0` users, including the Jarvis Resource Mutex (`jarvis_*Resource` tools, `Resources` view with Force Release and queue removal, and audit logs), opt-out message auto-delivery (`delivery-paused.json` and `jarvis.messages.deliveryMode` `queued`/`steering`), the `Show Only Pending Messages` filter in Messages, multi-recipient `jarvis_sendMessage` queuing, strict rejection of unexpected message-tool arguments, outgoing cross-workspace message archiving, and deferred Recorder notifications (`jarvis.recording.deferNotification`, per-recording `Notify Actor`, and the `Recorder: <N> pending` Quick Pick overview).
+
+### Fixes & Optimizations
+
+- **flow-chord-dynamic-radius**: Message Flow dynamically adjusts the chord ring's outer radius from measured SVG label extents so long Actor names (such as `Actor:workspace`) fit without clipping whenever the pane allows, and truncates labels cleanly on grapheme boundaries with `…` at the minimum radius floor in narrow panes while keeping full names in hover tooltips.
+- **streamline-actor-instructions**: Condenses Jarvis Core's three always-on Actor instruction files (`jarvis-actor.kernel.instructions.md`, `jarvis-actor.memory.instructions.md`, `jarvis-actor.authoring.instructions.md`) from ~9.4 KB to ~3.9 KB combined while preserving all behavioral safeguards, numbered kernel sections, and tool names, reducing per-turn prompt overhead.
+- **atomic-file-writes**: Serializes in-process writes to `reminders.yaml` and all six Kanban board write paths through per-path FIFO locks (canonicalized across directory symlinks and junctions) and sibling-temp atomic replacement, leaving prior content intact and cleaning up temp files on failure while explicitly rejecting hard-linked targets and dangling or cyclic symbolic links.
+
+### Limits
+
+- Recent Actor file history records structured file tool calls (`view`, `edit`, `create`) only; files modified solely via shell commands are not listed.
+- Resource mutex coordination uses the main VS Code window's store writer (concurrent multi-window writes to the same workspace are unsupported, while linked worktrees share the root store through the main window), and wake-up recovery is at-least-once so an interrupted promotion retry can repeat a wake-up message.
+- Cross-workspace messaging is same-machine only, `steering` message delivery requires a session provider that supports steering messages, and Jarvis Recorder remains Windows-only (reopen finished transcripts on demand after a VS Code restart).
+
+---
+
+## v0.39.0 (Pre-Release) - Resource Mutex, Auto-Delivery, and Recorder Deferred Notifications
+
+*2026-12-06*
+
+### Changes
+
+- **autodelivery-opt-out**: Message auto-delivery is now opt-out rather than opt-in, so every discovered Actor starts active and appears in the flat Messages view with a play/pause toggle (`delivery-paused.json` stores only paused exceptions and retires legacy `autodelivery.json`). Queued notifications are deduplicated per chat with a fixed count-free prompt, and `jarvis.messages.deliveryMode` lets workspaces choose between `queued` (default) and `steering` delivery.
+- **cross-workspace-outgoing-archive**: Sending a message to another workspace (`actor[@worktree]:workspace`) now writes an outgoing archive entry in the sender's `.jarvis/messages/archive/` when `jarvis.messages.logging` is enabled, so message logs and the Message Flow diagram show both directions of cross-workspace conversations while omitting local Requeue for foreign destinations.
+- **send-message-multi-recipient**: `jarvis_sendMessage` now accepts an array of recipient addresses in `session` to queue the same message for multiple Actors in one call. All addresses are validated and checked for canonical duplicates before any message is written, and the result reports per-recipient queuing (including offline-workspace notices when a target workspace is closed) or write failure.
+- **reject-unexpected-message-tool-arguments**: All four Actor messaging tools (`jarvis_receiveMessage`, `jarvis_sendMessage`, `jarvis_listActors`, and `jarvis_createActorSession`) now declare `additionalProperties: false` and reject unexpected arguments before any inbox or session side effect, naming the offending keys and expected parameters so models cannot confuse invented arguments with received messages.
+- **recorder-defer-notification**: Jarvis Recorder adds `jarvis.recording.deferNotification` so back-to-back recordings can finish without immediately waking their Actors, keeping a reload-persistent pending list: `Notify Actor` in a finished or reopened Recorder view sends that single recording's notification while pending, whereas the `Recorder: <N> pending` status bar item and `Jarvis: Notify Actor` command open the pending Quick Pick overview for single-entry notification, bulk `Notify all`, or reopening in Recorder View. Each recording keeps its own Recorder tab, the active-recording status bar item brings the live tab and `End recording` forward, and finished transcripts reopen on demand from both the VS Code Explorer and the ACTORS file tree.
+- **messages-tree-pending-filter**: A session-scoped filter toggle in the Messages view title bar hides idle rows and shows only Actors with waiting messages (preserving pause indicators and showing a clear empty-state message when nothing is queued), updating live as messages arrive or are received.
+- **resource-mutex**: Jarvis Core adds a deterministic resource mutex for shared workspace resources (`jarvis_acquireResource`, `jarvis_releaseResource`, `jarvis_listResources`, `jarvis_createResource`, `jarvis_deleteResource`) with exclusive ownership, FIFO waiting, automatic `Resource` wake-up messages on promotion, static rules and generated catalog instructions, audit logs under `.jarvis/resourcelogs/`, and a `Resources` sidebar view with Force Release and queue removal.
+
+### Limits
+
+- Resource mutex coordination uses the main VS Code window's store writer (concurrent multi-window writes to the same workspace are unsupported, while linked worktrees share the root store through the main window), and wake-up recovery is at-least-once so an interrupted promotion retry can repeat a wake-up message.
+- Recorder transcript tabs do not reopen automatically across a VS Code restart (reopen finished transcripts on demand from the Explorer or ACTORS file tree), and Jarvis Recorder remains Windows-only.
+- Cross-workspace messaging is same-machine only, and `steering` message delivery requires a session provider that supports steering messages.
+
+---
+
+## v0.38.0 - Cross-Workspace Messaging
+
+*2026-12-03*
+
+### Changes
+
+- **cross-workspace-messaging**: Actors can send and reply across root workspaces on the same machine, including queued delivery after a closed workspace reopens. Qualified addresses use `actor[@worktree]:workspace`, and messages now use one-file-per-message inbox and archive stores with scan-time migration of legacy queue data.
+
+### Limits
+
+- Cross-workspace messaging is same-machine only. A VS Code window opened on a linked worktree folder does not register as a workspace.
+
+---
+
+## v0.37.0 - Actors in Git Worktrees
+
+*2026-11-29*
+
+### Changes
+
+- **actor-worktrees**: Actors can work in separate Git worktrees with their own sessions and context while sharing the workspace message queue. Worktree Actors use qualified names such as `name@worktree`; a bare address resolves locally, and `name@` addresses a root Actor. Create Worktree Actors with the tool or API.
+- **worktree-asset-provisioning**: Configured Core and add-on skills and instructions reach Actor worktrees at startup and before session creation. Duplicate-chat warnings now include the working folder.
+
+### Validation Limits
+
+- Worktree Actor creation from the ACTORS view remains root-only. A worktree opened as its own VS Code workspace uses its own queue.
+- The User observed a worktree Actor's context and a root/worktree message round trip, but not the complete acceptance journeys. Asset provisioning was accepted on automated evidence with real Git worktrees and simulated VS Code and Agent Host; its live Extension Development Host journey was not run.
+
+---
+
+## v0.36.0 - Actor Mail Indicators and Model Selection
+
+*2026-11-27*
+
+### Changes
+
+- **pim-actor-mail-indicators**: PIM now supplies Outlook mail indicators on Actor nodes. A pending follow-up flag takes precedence over unread mail; clearing it reveals unread mail when present. Outlook integration must be enabled in PIM, and the Actor-named folder must be directly under the default Outlook Inbox. Without PIM, Core no longer reads Outlook mail or displays its indicators.
+- **actor-creation-model**: Creating an Actor now requires a non-blank description; the `jarvis_createActor` tool's `summary` input is required. An optional model can be selected from the current Copilot catalog. Automatic agent preparation remains independent of the model catalog.
+- **Previously in v0.35.1 pre-release**: Trusted Marketplace publishing, pre-release opt-in, pre-release-aware Release Notes links, and documentation workflow and specification improvements now reach the stable channel.
+
+### Validation Limits
+
+- The User observed the flag-to-unread transition in Outlook Classic on Windows; large-folder lookup timing and full acceptance journeys were not reported as verified.
+- The User accepted Actor creation with and without a model; Escape, automatic agent-file fallback and full acceptance journeys were not reported as observed. A selected model may later become unavailable.
+
+---
+
+## v0.35.1 (Pre-Release) - Publishing and Documentation Reliability
+
+*2026-11-26*
+
+### Changes
+
+- **streamline-user-story-personas-and-acs**: User Stories consistently identify their personas and describe outcomes without internal API names, making the specification easier to follow.
+- **fix-github-pages-docs-workflow**: Separates documentation build and deployment to make GitHub Pages publishing more reliable.
+- **marketplace-oidc-publishing**: Uses trusted publishing instead of an expiring Marketplace credential and updates the MCP README to name the current Core extension.
+- **pre-release-channel**: Adds an opt-in Marketplace Pre-Release channel for Core and its add-ons. Release Notes can find the matching pre-release when no regular GitHub release exists for the installed version.
+
+### Validation Limits
+
+- This is the first live run of trusted publishing, the pre-release channel, and the two-job Pages workflow. Regular-channel users remain on 0.35.0 unless they opt in.
+- Windows and macOS Agent Host operation are verified; WSL and SSH remain unverified. Codespaces discovery, messaging and chat opening were exercised with a prototype; Dev Tunnels and the Agents window connected to a Codespace remain outside validation. The live Heartbeat PowerShell acceptance run remains deferred.
+
+---
+
+## v0.35.0 - Kanban Swimlanes and Flow Improvements
+
+*2026-11-25*
+
+### Changes
+
+- **kanban-swimlanes-and-filters**: Refresh Kanban boards from the editor, group cards into read-only swimlanes by a single-select field or Labels, and filter list tools by declared fields. Swimlanes are tab-session state; drag-and-drop write-back remains future work.
+- **retire-legacy-session-lookup**: Removes unused pre-Agent Host session lookup and the `sql.js` WebAssembly bundle, reducing the Core package. The `jarvis_createActor` description now names the configured Actor folder.
+- **purge-deprecated-and-stale-specs**: Removes retired specifications and aligns Outlook-enabled messaging with the PIM setting, making guidance consistent with runtime behavior.
+- **heartbeat-and-reminder-cleanup**: `jarvis_registerJob` now exposes `outputVar` for step outputs; Heartbeat and Reminder documentation is corrected.
+- **kanban-cleanup**: Documents the Kanban archive board convention, clarifies filter behavior, and verifies owner resolution across the Kanban tool handlers.
+- **sidebar-and-spec-cleanup**: Clarifies Messages and Heartbeat sidebar behavior and verifies command registration across the six shipped extensions.
+- **settle-draft-specifications**: Flow adds chord-node tooltips, time-lens handle clamping and keyboard commit, and requeue notifications. Heartbeat scanner startup and resume behavior is validated, the specification baseline is settled, and macOS Agent Host operation was verified.
+
+### Validation Limits
+
+- Flow tooltip and time-lens changes were tested with a fake DOM, not in a live webview. The live Heartbeat PowerShell acceptance run remains deferred.
+- WSL and SSH Agent Host operation remain unverified. Codespaces discovery, messaging and chat opening were exercised with a prototype; Dev Tunnels and the Agents window connected to a Codespace remain outside validation.
+
+---
+
+## v0.34.0 - Codespaces Discovery and Platform Support
+
+*2026-11-19*
+
+### Changes
+
+- **vscode-minimum-1-144**: Jarvis now requires VS Code 1.144.0 or later. Update VS Code before installing this release.
+- **uat-status-model-cleanup**: The product acceptance model now groups checks into journeys and checks Needs status before integration, making validation evidence and outstanding acceptance work explicit.
+- **ahp-codespaces-discovery**: Jarvis can discover the VS Code Server Agent Host in GitHub Codespaces, enabling Actor messaging there. Discovery now supports standalone hosts and TCP endpoints and normalizes drive letters across platforms.
+- **platform-neutrality-audit**: Heartbeat `powershell` steps try `pwsh`, then `powershell` if `pwsh` is unavailable, and report a clear error if neither is found. Platform prerequisites are documented in the Core guide and acceptance journeys.
+
+### Validation Limits
+
+- Windows Agent Host connection and messaging were checked in a Sandbox. In Codespaces, the User exercised an installed discovery prototype; the finalized source was compared with it, but was not separately deployed end-to-end in that validation. macOS, WSL and SSH remain unverified.
+- The live Heartbeat PowerShell acceptance run has not yet been executed; system tests cover the fallback with an injected spawner. Acceptance journeys other than the Actor Phase-1 scenarios are approved, not executed.
+
+---
+
+## v0.33.0 - Changed Defaults and Syspilot Retirement
+
+*2026-11-16*
+
+### Changes and Migration
+
+- **pim-categories-view-default-off**: The Categories view is no longer shown by default.
+- **outlook-categories-setting**: `jarvis.outlook.categories.enabled` replaces `jarvis.pim.showCategories`, defaults to `false`, and controls the Categories provider and view when `jarvis.outlook.enabled` is also enabled. The old setting is not migrated; enable the new setting to use Categories.
+- **actor-instructions-opt-out**: `jarvis.actor.autoProvision` now defaults to `true`, so bundled Actor instructions are provisioned on activation even in workspaces that had not opted in. Set it to `false` to opt out and remove the provisioned files; explicit existing settings remain effective.
+- **kanban-tool-validation**: Kanban write tools validate IDs and require `labels` to be an array of strings. List results omit non-string labels, making malformed board data safer to consume.
+- **retire-jarvis-syspilot**: The deprecated experimental extension is no longer built or shipped. Existing installations are not updated or removed by Jarvis; uninstall `enthali.jarvis-syspilot` manually. The Syspilot framework is unaffected.
+
+---
+
+## v0.32.0 - Agent Host Migration, Hook Removal and MCP Opt-In
+
+*2026-11-03*
+
+### Highlights
+
+- Jarvis 0.32.0 is the first release that supports the Agents window: Actors, messaging and Kanban work there, and several Actor chats can be open side by side. Jarvis now runs entirely on VS Code's Agent Host and works in the editor and in the Agents window. Tree markers, Flow, PIM and the Recorder in the Agents window are on the roadmap.
+
+### Breaking Changes and Migration
+
+- **ahp-mvp**: Actor chats and announcements now use VS Code's Agent Host only. Existing chat-UI sessions are not the delivery path; without a connection announcements wait. Clicking an Actor finds or creates its Agent Host chat; Messages and Message Flow open an existing chat only. Delivery does not open tabs or take focus.
+- Update prompts, skills and instructions before upgrading: `jarvis_sendMessage(session, text)` no longer accepts `senderSession`, and `jarvis_receiveMessage()` no longer accepts `destination`. The calling Actor chat supplies the sender and inbox. `jarvis_listActors()` returns names and short descriptions instead of path IDs. `jarvis_createActorSession(actor)` finds or creates a chat. Use these Agent Host tool names rather than the former package-prefixed messaging references; the references of other extension tools remain package-prefixed.
+- Removed: `jarvis_listChatSessions`, `jarvis_readMessage`, `jarvis_sendToSession`, `jarvis_injectPrompt`, **Jarvis: Inject Prompt**, and `jarvis.messages.notificationTemplate`. There is no general prompt-injection replacement. The four Agent Host tools are not exposed through MCP; external Actor wake-up scripts must move to heartbeat steps. Reminders and heartbeat message steps still write to the inbox.
+- With Actor auto-provisioning enabled, bundled instructions refresh through provisioning. Owners must update project-maintained instructions, skills and agents themselves; see the migration section in [Getting Started](user%20guides/getting-started.md).
+- **hook-removal-mcp-default**: Removes all agent-hook functionality without replacement and without requiring external `node` for Actor tool calls. The hook-based **Recently Touched Files** category, its diff/remove/cleanup actions, and the settings `jarvis.hooks.autoInstall` and `jarvis.touchedFiles.windowDays` are removed. Stored values of those settings have no effect; Actor activity still comes from the Agent Host, and recording/mail indicators are unchanged.
+- On activation, Jarvis removes the five known legacy files from `.github/hooks/` of the first workspace folder: `jarvis-hooks.json`, `jarvis-bridge.mjs`, `jarvis-port`, `bridge.mjs`, and `port`. Automatic cleanup needs no setting, but covers only the first workspace folder and can fail. If any of these five legacy files remain in a project, including another workspace folder, remove them by hand from that project's `.github/hooks/`; keep the directory and all other files. Failures are logged and retried at the next activation. Old `.jarvis/state/touched-files/` data stays on disk but is no longer used, and so does a leftover `chat.hookFilesLocations` entry in a workspace's `.vscode/settings.json`; it is harmless. This cleanup addresses the old provisioned hooks that could block tool calls on machines without `node`; see the [Core guide](user%20guides/core.md).
+- **MCP is now disabled by default** (`jarvis.mcp.enabled: false`). Existing installations without an explicit value no longer start the server automatically after the upgrade. Set the value to `true` to opt in; existing explicit `true` or `false` settings remain effective. Node/npm remain build and packaging prerequisites, not an Actor tool-call requirement.
+
+### Actor Chats
+
+- In the Agents window, tick **Created In > jarvis-core** to see Jarvis-created chats. **Mark done** archives a chat and makes it read-only; Jarvis restores it on opening or delivery. Only **Delete** removes it. A workspace below a repository root can show as **Worktree** without a Git worktree.
+- Activity comes from the Agent Host: Error (red cross), Waiting (blue question mark), Working (spinner), Idle (no activity icon). Activity takes priority over the recording mark, then the mail icon. Jarvis approves calls to its own four Agent Host tools.
+
+### Known Limits
+
+- Jarvis needs an available, authenticated VS Code Agent Host; there is no fallback to the old chat UI. It was developed and checked on VS Code 1.143.1 and 1.144.0. A remote window (WSL, SSH, Dev Tunnels) is not served.
+- Module tools reach an Actor chat only while it is open in a window running Jarvis, under references such as `jarvis_core_listJobs` and `jarvis_kanban_listKanbanItems`. The client serves the first workspace folder; cross-workspace routing is outside this MVP. The same workspace open in two windows is not tested and probably does not work.
+- Agents window, as observed in the Windows Sandbox on 2026-11-03: Actor chats and the Kanban board work. Flow (message view and log) cannot be opened there yet. Everything Jarvis offers through the status bar or a tree does not work there: the activity and mail markers in the ACTORS tree, the PIM mail notification in the tree, and the Recorder, which has no UI that can be triggered from the Agents window. A solution is on the roadmap; there is no plan yet. Syspilot was not checked there.
+- The Recently Touched Files function is removed in this release and is on the roadmap for a future version.
+- Not run in the validation of the included changes: the manual Agent Host scenarios and the upgrade of a workspace that still holds old hook files (`US_UAT_MSG` T-22).
+
+---
+
+## v0.31.1 - Copilot CLI Tool Reference Fix + Extension Retirement
+
+*2026-10-24*
+
+### Fixes
+
+- **namespace-jarvis-language-model-tools**: Prefixes Core, PIM, Kanban, and Syspilot Language Model Tool references and descriptions with their package, preventing generic references such as `task` from colliding with other Copilot CLI tools. Existing prompts that use `#task` or `#category` must use the new package-prefixed references, such as `#jarvis_pim_task`; API and MCP tool names are unchanged.
+
+### Changes
+
+- **extension-readiness-and-suite-retirement**: Marks PIM as experimental and clarifies that email triage is not part of Jarvis PIM; marks Syspilot `EXPERIMENTAL — DO NOT USE` because the upcoming syspilot 0.10 release is expected to break compatibility. Removes Jarvis Suite from the repository and future distribution; existing installations remain but receive no updates, while the Marketplace extension ID and historical GitHub assets are retained. Removes the obsolete `new-change` scaffolder; use the current Contract process.
+
+---
+
+## v0.31.0 - Actor Mail Marker + Kanban Item Details
+
+*2026-10-20*
+
+### Features
+
+- **actor-tree-mail-marker**: With Outlook email sync enabled, an actor whose name matches an Outlook folder directly under the Inbox shows a mail icon while that folder holds unread mail. An actor shows one icon by priority: recording (red dot), then active session (green dot), then unread mail. The state is read on each tree refresh and on manual scan.
+- **kanban-list-details**: `jarvis_listKanbanItems` accepts `details: true` to return every field of each card; the default projection is unchanged. New read-only tool `jarvis_listKanbanFilterValues` returns the declared status values with card counts (empty columns included) and the labels in use with counts. The board skill no longer tells callers to omit `ownerName`.
+
+### Validation and Known Limits
+
+- Release checks: vitest 61/61 test files and 652/652 tests passed at `8e3608d` (uppercase drive-letter root); strict Sphinx passed (incremental and fresh `-E` build); flow and kanban webview builds passed. Compile and lint last ran at `ee5cee5`; `8e3608d` changes one memory file only.
+- **actor-tree-mail-marker**: The automated scope passes. The manual Extension Development Host UAT (T-2 to T-6, T-10 to T-12) is **NOT RUN**. Residual risk: the `extension.ts` listener has no automated test.
+- **kanban-list-details**: The validation report is **PARTIAL**. All 27 manual protocol scenarios are **NOT RUN** (EDH). The two new elements `REQ_KAN_FILTERVALUES` and `SPEC_KAN_FILTERVALUES` are approved. Remaining review findings are open with the Change Manager. The workspace copies of the board skill are stale until re-provisioned.
+
+### Archived Change Artifacts
+
+- **actor-tree-mail-marker.md**: Mail icon for actors whose name matches an Outlook Inbox subfolder; priority order with recording and active session; the change document's status is `merged`.
+- **tst-actor-tree-mail-marker.md**: T-1 to T-14 manual and NOT RUN; T-15 to T-22 automated.
+- **val-actor-tree-mail-marker.md**: PASS for the automated scope at `2168e2a`; manual UAT NOT RUN; residual risk recorded above.
+- **kanban-list-details.md**: `details` option, filter-values tool, and the skill `ownerName` change; the change document's status is still `in-progress`.
+- **tst-kanban-list-details.md**: 28 cases; 27 manual cases NOT RUN (EDH); T-28 part (a) automated.
+- **val-kanban-list-details.md**: PARTIAL; 552/552 tests at `5ed617a`; QM F-1 closed; other findings open with the Change Manager.
+
+---
+
 ## v0.30.0 - Actor Identity via Agent Files + Heartbeat Model Selection
 
 *2026-10-08*

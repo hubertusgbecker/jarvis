@@ -1,4 +1,4 @@
-// Implementation: SPEC_MOD_MCP_PKG, SPEC_ENG_TOOLREGISTRY
+// Implementation: DES_MOD_MCP_PKG, DES_ENG_TOOLREGISTRY
 // MCP extension — serves the aggregate tool registry over MCP HTTP transport.
 
 import * as vscode from 'vscode';
@@ -29,7 +29,7 @@ function buildToolDescriptors(api: JarvisCoreApi): McpToolDescriptor[] {
             invoke: async (args: Record<string, unknown>) => {
                 const options: vscode.LanguageModelToolInvocationOptions<unknown> = {
                     input: args,
-                    toolInvocationToken: undefined as any,
+                    toolInvocationToken: undefined,
                 };
                 const tokenSource = new vscode.CancellationTokenSource();
                 try {
@@ -92,8 +92,8 @@ export function activate(context: vscode.ExtensionContext): void {
         return;
     }
 
-    // Start if enabled (default true — install = enable, but user can disable without uninstalling)
-    const enabled = vscode.workspace.getConfiguration('jarvis').get<boolean>('mcp.enabled', true);
+    // Start only when the User has enabled it (default false, REQ_CFG_MCPDEFAULTOFF)
+    const enabled = vscode.workspace.getConfiguration('jarvis').get<boolean>('mcp.enabled', false);
     if (enabled) {
         start(api, log).catch(err => {
             log.error(`[MCP] Failed to start: ${err instanceof Error ? err.message : String(err)}`);
@@ -104,7 +104,7 @@ export function activate(context: vscode.ExtensionContext): void {
     context.subscriptions.push(
         vscode.workspace.onDidChangeConfiguration(async e => {
             if (e.affectsConfiguration('jarvis.mcp.enabled') || e.affectsConfiguration('jarvis.mcpPort')) {
-                const en = vscode.workspace.getConfiguration('jarvis').get<boolean>('mcp.enabled', true);
+                const en = vscode.workspace.getConfiguration('jarvis').get<boolean>('mcp.enabled', false);
                 if (en) {
                     await stop();
                     await start(api, log);

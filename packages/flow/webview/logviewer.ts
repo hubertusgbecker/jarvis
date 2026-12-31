@@ -1,4 +1,4 @@
-// Implementation: SPEC_FLOW_LOGVIEWER, SPEC_FLOW_REQUEUE
+// Implementation: DES_FLOW_LOGVIEWER, DES_FLOW_REQUEUE
 // Requirements: REQ_FLOW_LOGVIEWER, REQ_FLOW_REQUEUE
 // Bundled (esbuild, IIFE) into out/webview/logviewer.js and loaded by
 // extension.ts's renderLogViewerHtml().
@@ -66,12 +66,12 @@ function render(): void {
           <span><strong>${escapeHtml(e.sender)}</strong> &rarr; <strong>${escapeHtml(e.destination)}</strong></span>
           <span style="margin-left:auto;">${escapeHtml(formatTimestamp(e.timestamp))}</span>
         </div>
-        <div style="white-space:pre-wrap;word-wrap:break-word;font-size:13px;">${escapeHtml(e.text)}</div>
-        <div style="margin-top:8px;text-align:right;">
+        <div style="white-space:pre-wrap;word-wrap:break-word;font-size:13px;${e.text ? '' : 'font-style:italic;color:var(--vscode-descriptionForeground);'}">${e.text ? escapeHtml(e.text) : '(content not logged)'}</div>
+        ${e.destination.includes(':') || !e.text ? '' : `<div style="margin-top:8px;text-align:right;">
           <button class="requeue-btn" data-index="${i}" style="padding:4px 10px;font-size:11px;
               background:var(--vscode-button-background);color:var(--vscode-button-foreground);
               border:none;border-radius:3px;cursor:pointer;">Requeue</button>
-        </div>
+        </div>`}
       </div>
     `).join('');
 
@@ -108,13 +108,21 @@ window.addEventListener('message', (event: MessageEvent) => {
     const msg = event.data;
     if (msg?.type === 'logData') {
         entries = msg.payload as LoggedMessage[];
+        if (msg.reset === true) {
+            root.scrollTop = 0;
+            atTop = true;
+            jumpBtn.style.display = 'none';
+            vscodeApi.postMessage({ type: 'atTop' });
+        }
         render();
     } else if (msg?.type === 'requeueResult') {
-        // Re-render restores button state (next logData poll also does this,
-        // but this gives immediate feedback without waiting for the next tick).
+        // Re-render restores button state without waiting for the next archive update.
         render();
     }
 });
 
-// Initial state: at top, auto-refresh active (host starts polling on panel open).
+// Initial state: at top, updates active (the host pushes the first payload after `ready`).
 checkScroll();
+
+// DES_FLOW_LOGVIEWER AC-11: the host sends no data before this, so no message can precede the listener above.
+vscodeApi.postMessage({ type: 'ready' });

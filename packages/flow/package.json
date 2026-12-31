@@ -2,23 +2,33 @@
   "name": "jarvis-flow",
   "displayName": "Jarvis Message Flow",
   "description": "Jarvis Message Flow — interactive D3 chord-diagram visualization of inter-agent message traffic",
-  "version": "0.30.0",
+  "version": "0.45.2",
   "publisher": "enthali",
   "icon": "resources/jarvis-128.png",
   "repository": {
     "type": "git",
     "url": "https://github.com/enthali/Jarvis.git"
   },
+  "license": "MIT",
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.144.0"
   },
   "main": "./out/extension.js",
   "extensionDependencies": [
     "enthali.jarvis-core"
   ],
   "activationEvents": [
-    "onView:jarvisMessages"
+    "onView:jarvisMessages",
+    "onCommand:jarvis.openMessageFlow",
+    "onCommand:jarvis.openMessageLog",
+    "onWebviewPanel:jarvisMessageFlow",
+    "onWebviewPanel:jarvisMessageLog"
   ],
+  "capabilities": {
+    "agentsWindow": {
+      "supported": true
+    }
+  },
   "categories": [
     "Other"
   ],

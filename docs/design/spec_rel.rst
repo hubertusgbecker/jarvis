@@ -1,10 +1,10 @@
 Release Design Specifications
 ==============================
 
-.. spec:: Version in package.json
-   :id: SPEC_REL_SEMVER
+.. design:: Version in package.json
+   :id: DES_REL_SEMVER
    :status: implemented
-   :links: REQ_REL_SEMVER
+   :details: REQ_REL_SEMVER
 
    **Description:**
    ``package.json`` is the single source of truth for the Jarvis version number.
@@ -12,10 +12,10 @@ Release Design Specifications
    No other file duplicates or shadows this version.
 
 
-.. spec:: Extension Packaging Setup
-   :id: SPEC_REL_VSCEPKG
-   :status: draft
-   :links: REQ_REL_VSCEPKG
+.. design:: Extension Packaging Setup
+   :id: DES_REL_VSCEPKG
+   :status: implemented
+   :details: REQ_REL_VSCEPKG
 
    **Description:**
 
@@ -34,33 +34,19 @@ Release Design Specifications
    * Entry point: ``src/extension.ts``
    * Output: ``out/extension.js`` (CommonJS, platform ``node``, target ``node20``)
    * Externals: ``vscode`` (always provided by the host)
-   * Inlined: ``cron-parser``, ``js-yaml``, ``sql.js`` (all third-party runtime deps)
+   * Inlined: ``cron-parser``, ``js-yaml`` (all third-party runtime deps)
    * Source maps: enabled
    * Minification: optional (``--minify`` flag)
    * Watch mode: optional (``--watch`` flag)
-   * WASM handling: after the build, copies
-     ``<repo-root>/node_modules/sql.js/dist/sql-wasm.wasm`` to ``out/sql-wasm.wasm``
+   * No other file is copied next to the bundle: the Core bundle carries no
+     WebAssembly file (``sql.js`` and ``sql-wasm.wasm`` are removed by the
+     ``retire-legacy-session-lookup`` CR)
 
-   **2. ``sql.js`` WASM runtime resolution**
+   **2. Dev host resolution**
 
-   ``sql.js`` requires a WebAssembly binary (``sql-wasm.wasm``) at runtime.
-   esbuild cannot bundle ``.wasm`` files, so ``build.js`` copies the WASM next to
-   the output bundle.  The source code (``engine/sessionLookup.ts``) uses a
-   conditional ``locateFile`` override:
-
-   .. code-block:: typescript
-
-      const bundledWasm = path.join(__dirname, 'sql-wasm.wasm');
-      const SQL = fs.existsSync(bundledWasm)
-          ? await initSqlJs({ locateFile: (file: string) => path.join(__dirname, file) })
-          : await initSqlJs();
-
-   * **Packaged extension** (``out/extension.js``): ``__dirname`` resolves to
-     ``out/``, the copied WASM is found → ``locateFile`` override used.
-   * **Dev host (F5)**: the code runs from ``out/`` compiled by ``tsc`` where no
-     WASM copy exists → ``fs.existsSync`` returns false → ``initSqlJs()`` default
-     resolution (from ``node_modules/sql.js/dist/``) is used.  Dev host is
-     unaffected.
+   The bundle is the only artefact the packaged extension needs at runtime. The
+   dev host (F5) runs the code compiled by ``tsc`` from ``out/`` and needs no
+   copy step.
 
    **3. ``packages/core/package.json`` scripts**
 
@@ -91,7 +77,7 @@ Release Design Specifications
 
    Includes in the VSIX:
 
-   * ``out/`` — bundled extension + WASM
+   * ``out/`` — bundled extension
    * ``resources/`` — icons, assets
    * ``schemas/`` — JSON schemas
    * ``package.json``, ``README.md``
@@ -113,15 +99,17 @@ Release Design Specifications
    * AC-4: All 148 tests still pass after the build change
    * AC-5: F5 (Run Core) launches the extension without bundling errors (dev host
      unaffected)
+   * AC-6: The Core VSIX contains no ``.wasm`` file, and ``packages/core`` declares
+     no ``sql.js`` dependency
 
 
-.. spec:: Docs GitHub Actions Workflow
-   :id: SPEC_REL_DOCSWORKFLOW
+.. design:: Docs GitHub Actions Workflow
+   :id: DES_REL_DOCSWORKFLOW
    :status: implemented
-   :links: REQ_REL_DOCSWORKFLOW
+   :details: REQ_REL_DOCSWORKFLOW; REQ_REL_SPHINXCOMPAT
 
    **Description:**
-   Create ``.github/workflows/docs.yml``:
+   ``.github/workflows/docs.yml`` has two jobs, ``build`` and ``deploy``:
 
    .. code-block:: yaml
 
@@ -133,78 +121,168 @@ Release Design Specifications
 
       permissions:
         contents: read
-        pages: write
-        id-token: write
+
+      concurrency:
+        group: pages
+        cancel-in-progress: false
 
       jobs:
-        deploy:
+        build:
           runs-on: ubuntu-latest
+          steps:
+            - uses: actions/checkout@v7
+            - uses: actions/setup-python@v7
+              with:
+                python-version: '3.x'
+            - run: pip install -r docs/requirements.txt
+            - run: python -m sphinx -b html docs docs/_build/html -W --keep-going
+            - uses: actions/upload-pages-artifact@v5
+              with:
+                path: docs/_build/html
+
+        deploy:
+          needs: build
+          runs-on: ubuntu-latest
+          permissions:
+            pages: write
+            id-token: write
           environment:
             name: github-pages
             url: ${{ steps.deployment.outputs.page_url }}
           steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-python@v5
-              with:
-                python-version: '3.x'
-            - run: pip install sphinx sphinx-needs furo myst-parser
-            - run: python -m sphinx -b html docs docs/_build/html -W --keep-going
-            - uses: actions/upload-pages-artifact@v3
-              with:
-                path: docs/_build/html
             - id: deployment
-              uses: actions/deploy-pages@v4
+              uses: actions/deploy-pages@v5
+
+   **Design notes:**
+
+   * **Why two jobs:** in ``v0.35.0`` the three ``main`` pushes failed because
+     ``deploy-pages`` ran 485 ms after ``upload-pages-artifact`` in the same job
+     and found 0 artifacts (run ``45509708853``). With ``needs: build`` the
+     deployment starts only after the upload job has ended, on a new runner. This
+     removes the same-job timing; it does not prove that GitHub's artifact index is
+     never late, so a failed ``deploy`` is repeated on its own, without a new
+     Sphinx build. That second property is the reason the jobs are separate.
+   * **Permissions:** ``build`` only reads the repository. The job-level
+     ``permissions`` of ``deploy`` replace the workflow default, so it holds
+     ``pages: write`` and ``id-token: write`` and nothing else.
+   * **Concurrency:** group ``pages`` with ``cancel-in-progress: false`` is the
+     GitHub Pages recommendation: a running deployment finishes, and of several
+     queued runs only the newest stays.
+   * **Action versions:** current majors at ``2026-11-25`` (GitHub releases):
+     ``actions/checkout`` ``v7``, ``actions/setup-python`` ``v7``,
+     ``actions/upload-pages-artifact`` ``v5``, ``actions/deploy-pages`` ``v5``.
+     ``checkout``, ``setup-python`` and ``deploy-pages`` declare ``using: node24``
+     in their ``action.yml``; ``upload-pages-artifact`` is a composite action that calls
+     ``actions/upload-artifact@v7``, which declares ``using: node24``.
+   * **Dependencies:** installed from ``docs/requirements.txt``
+     (``REQ_REL_SPHINXCOMPAT`` AC-6), not from inline package names.
+   * **Release gate:** ``docs/Jarvis Contracts/release.md`` lists the
+     ``docs.yml`` run on ``main`` as a second workflow to watch and as part of
+     the Publication evidence (``REQ_REL_DOCSWORKFLOW`` AC-9).
 
    Note: GitHub Pages must be configured in repo Settings → Pages → Source: GitHub Actions.
 
 
-.. spec:: Release GitHub Actions Workflow
-   :id: SPEC_REL_RELEASEACTION
+.. design:: Release GitHub Actions Workflow
+   :id: DES_REL_RELEASEACTION
    :status: implemented
-   :links: REQ_REL_RELEASEACTION
+   :details: REQ_REL_RELEASEACTION; REQ_REL_CHANNEL
+   :links: DES_REL_MKTPUBLISH; DES_REL_CHANNEL
 
    **Description:**
-   Create ``.github/workflows/release.yml``.
+   ``.github/workflows/release.yml`` publishes only the committed, User-approved
+   release notes as the initial public GitHub Release on both channels
+   (``REQ_REL_RELEASEACTION`` AC-4, AC-6, AC-7). Marketplace OIDC publishing
+   (``DES_REL_MKTPUBLISH``) and channel flags (``DES_REL_CHANNEL``) stay
+   unchanged and run only after the verified GitHub Release is published.
 
-   .. note::
+   **Extraction and validation helper (``scripts/release-notes-publication.mjs``):**
+   A zero-dependency Node.js (ESM) script + library module invoked by
+   ``release.yml`` (Node 22 is already set up in the job) and imported directly
+   by Vitest tests without publishing a real release.
 
-      The complete current workflow (including the Marketplace publish step and the
-      corrected ``files`` glob) is documented in **SPEC_REL_MKTPUBLISH**.
-      This spec covers the original GitHub Release step only.
+   * **Tag parsing:** accepts only ``^v(\d+\.\d+\.\d+)(-pre)?$``. Any other tag
+     fails. ``version`` is the captured ``MAJOR.MINOR.PATCH``, ``prerelease`` is
+     ``true`` iff the tag ends in ``-pre``, and ``expectedTitle`` is the exact
+     tag (``REQ_REL_RELEASEACTION`` AC-4).
+   * **Section selection in ``docs/releasenotes.md``:** scans all level-2
+     headings ``^##\s+(.+)$`` whose leading version token is ``v<version>``
+     (exact version boundary, not a prefix of another version).
 
-   .. code-block:: yaml
+     * Zero matches → fail (**missing**).
+     * More than one match → fail (**ambiguous**).
+     * Channel check (``REQ_REL_CHANNEL`` AC-7): a heading is a pre-release
+       entry iff it carries ``(Pre-Release)`` right after ``v<version>``
+       (``^##\s+v<version>\s+\(Pre-Release\)``, regardless of what separator or
+       subtitle follows — e.g. ``-`` or ``—``). A ``-pre`` tag
+       matched to a heading without ``(Pre-Release)``, or a stable tag matched
+       to a heading with ``(Pre-Release)``, fails (**wrong channel**).
+   * **Body extraction:** takes the matched ``## `` heading and all lines up to
+     (excluding) the next ``## `` heading or EOF, normalises line endings to LF
+     (``\n``), removes a trailing ``---`` section separator line if present, and
+     trims leading/trailing blank lines. If the content *after* the heading line
+     is empty or whitespace-only → fail (**empty**).
 
-      name: Release Extension
+   **Workflow order in ``.github/workflows/release.yml``:**
 
-      on:
-        push:
-          tags: ['v*']
+   1. **Extract & validate before build** (fail fast): run
+      ``scripts/release-notes-publication.mjs`` against ``docs/releasenotes.md``
+      and ``github.ref_name``, writing the validated body to
+      ``$RUNNER_TEMP/release-body.md``. Any extraction or validation error stops
+      the job before packaging or publication.
+   2. **Build & package all seven VSIXs** (``DES_REL_CHANNEL``,
+      ``DES_MOD_MONOREPO``): ``enthali.jarvis-core``, PIM, PIM Outlook COM,
+      Recorder, MCP, Flow, and Kanban.
+   3. **Create draft GitHub Release** (``id: create_release``):
+      ``softprops/action-gh-release@v3`` with ``name: ${{ github.ref_name }}``,
+      ``body_path: ${{ runner.temp }}/release-body.md``, ``draft: true``,
+      ``generate_release_notes: false``,
+      ``prerelease: ${{ endsWith(github.ref_name, '-pre') }}``, and all seven
+      VSIX globs. Nothing is public yet.
+   4. **Verify draft before publishing:** fetch the draft by its release ID
+      ``steps.create_release.outputs.id`` via
+      ``GET /repos/{owner}/{repo}/releases/{id}`` (not ``/releases/tags/{tag}``,
+      which returns 404 for drafts). Compare ``name === expectedTitle``,
+      normalised ``body`` (``\r\n`` → ``\n``, trimmed) ``=== expectedBody``, and
+      ``prerelease === expectedPrerelease``. Any mismatch exits non-zero: the
+      draft stays unpublished and Marketplace publication never runs.
+   5. **Publish verified draft:** ``PATCH /repos/{owner}/{repo}/releases/{id}``
+      with ``{ "draft": false }`` using ``GITHUB_TOKEN``. The verified title and
+      body are the first content ever made public for this release.
+   6. **Marketplace publish:** the seven sequential Marketplace publish steps
+      (``DES_REL_MKTPUBLISH``). A re-run of the same tag reuses an already
+      public Release instead of recreating it (``DES_REL_MKTPUBLISH``, same-tag
+      recovery).
 
-      permissions:
-        contents: write
+   **Release Contract (``docs/Jarvis Contracts/release.md``):**
+   The User's check of the Contract's release-notes goal is the approval of the
+   exact public GitHub Release title (tag) and committed body in
+   ``docs/releasenotes.md``, given before the tag is pushed
+   (``REQ_REL_RELEASEACTION`` AC-8).
 
-      jobs:
-        release:
-          runs-on: ubuntu-latest
-          steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
-              with:
-                node-version: '22'
-            - run: npm ci
-            - run: npm run compile
-            - run: npm run package
-            - name: Create GitHub Release
-              uses: softprops/action-gh-release@v2
-              with:
-                files: 'packages/core/*.vsix'
-                generate_release_notes: true
+   **Acceptance Criteria:**
+
+   * AC-1: Extraction selects the exact stable or ``(Pre-Release)`` entry for a
+     valid ``vX.Y.Z`` or ``vX.Y.Z-pre`` tag and sets ``expectedTitle`` equal to
+     the tag.
+   * AC-2: Missing, empty (heading without body content), ambiguous (duplicate
+     version headings), or wrong-channel entries fail before publication.
+   * AC-3: ``.github/workflows/release.yml`` creates the GitHub Release with
+     ``draft: true``, ``generate_release_notes: false``, explicit ``name`` and
+     ``body_path``, and all seven VSIX files.
+   * AC-4: The verification step reads the draft by release ID and fails on any
+     title, body, or pre-release mismatch, leaving the draft unpublished and
+     blocking all Marketplace publish steps.
+   * AC-5: Only after verification succeeds does the workflow publish the draft
+     and run Marketplace OIDC publication.
+   * AC-6: ``docs/Jarvis Contracts/release.md`` makes the User's check of the exact
+     public GitHub Release title and body a prerequisite of the tag push.
 
 
-.. spec:: Branch Naming in copilot-instructions
-   :id: SPEC_REL_BRANCHNAMING
+.. design:: Branch Naming in copilot-instructions
+   :id: DES_REL_BRANCHNAMING
    :status: implemented
-   :links: REQ_REL_BRANCHNAMING
+   :details: REQ_REL_BRANCHNAMING
 
    **Description:**
    Add a `## Git Workflow` section to `.github/copilot-instructions.md` that documents
@@ -212,10 +290,10 @@ Release Design Specifications
    and no-direct-commits policy.
 
 
-.. spec:: Release Agent Merge Policy Documentation
-   :id: SPEC_REL_AGENTPOLICY
+.. design:: Release Agent Merge Policy Documentation
+   :id: DES_REL_AGENTPOLICY
    :status: implemented
-   :links: REQ_REL_AGENTPOLICY
+   :details: REQ_REL_AGENTPOLICY
 
    **Description:**
    The Release Agent SHALL contain:
@@ -225,10 +303,10 @@ Release Design Specifications
       feature branches must NOT be pushed to origin after merging.
 
 
-.. spec:: Marketplace Metadata in package.json
-   :id: SPEC_REL_MKTMETA
-   :status: draft
-   :links: REQ_REL_MKTMETA
+.. design:: Marketplace Metadata in package.json
+   :id: DES_REL_MKTMETA
+   :status: implemented
+   :details: REQ_REL_MKTMETA
 
    **Description:**
    ``packages/core/package.json`` SHALL include the following marketplace fields:
@@ -266,169 +344,267 @@ Release Design Specifications
    * AC-4: ``vsce package --no-dependencies`` still succeeds after these additions
 
 
-.. spec:: CI Marketplace Publish Step
-   :id: SPEC_REL_MKTPUBLISH
-   :status: draft
-   :links: REQ_REL_MKTPUBLISH
+.. design:: CI Marketplace Publish Step
+   :id: DES_REL_MKTPUBLISH
+   :status: implemented
+   :details: REQ_REL_MKTPUBLISH
 
    **Description:**
-   ``.github/workflows/release.yml`` SHALL be extended with a publish step after the
-   GitHub Release step:
+   ``.github/workflows/release.yml`` runs on every ``v*`` tag. After the GitHub
+   Release step it publishes the already-packaged VSIX of ``enthali.jarvis-core`` and
+   of each supported add-on listed in ``DES_MOD_MONOREPO`` (PIM,
+   PIM Outlook COM, Recorder, MCP, Flow, and Kanban) to the Marketplace, one
+   step per extension.
+
+   **Authentication.** The workflow holds no Marketplace credential. It sets
+   ``permissions: contents: write`` and ``id-token: write``; ``vsce publish --oidc``
+   then requests a GitHub OIDC token for the audience ``marketplace.visualstudio.com``
+   and exchanges it at the Marketplace for a session token valid up to 15 minutes.
+   Each ``vsce publish --oidc`` invocation requests and exchanges its own token, so
+   the sequential publish steps need no shared state and no token is reused (``vsce``
+   4.1.1, ``src/oidc.ts``). ``--oidc`` never falls back to a PAT: a failed exchange
+   fails the step. The step has this shape, shown for core:
 
    .. code-block:: yaml
-
-      - name: Publish to VS Code Marketplace
-        env:
-          VSCE_PAT: ${{ secrets.VSCE_PAT }}
-        run: npx vsce publish --packagePath packages/core/jarvis-*.vsix --no-dependencies
-
-   * Uses ``--packagePath`` to publish the already-built VSIX — no double-bundle.
-   * ``VSCE_PAT`` is read from the ``VSCE_PAT`` repository secret.
-   * The GitHub Release step above remains unchanged.
-
-   **Updated ``release.yml``:**
-
-   .. code-block:: yaml
-
-      name: Release Extension
-
-      on:
-        push:
-          tags: ['v*']
 
       permissions:
         contents: write
+        id-token: write
 
-      jobs:
-        release:
-          runs-on: ubuntu-latest
-          steps:
-            - uses: actions/checkout@v4
-            - uses: actions/setup-node@v4
-              with:
-                node-version: '22'
-            - run: npm ci
-            - run: npm run compile
-            - run: npm run package
-            - name: Create GitHub Release
-              uses: softprops/action-gh-release@v2
-              with:
-                files: 'packages/core/*.vsix'
-                generate_release_notes: true
-            - name: Publish to VS Code Marketplace
-              env:
-                VSCE_PAT: ${{ secrets.VSCE_PAT }}
-              run: npx vsce publish --packagePath packages/core/jarvis-*.vsix --no-dependencies
+      - name: Publish enthali.jarvis-core to Marketplace
+        if: ${{ !cancelled() && steps.verify_release.conclusion == 'success' && steps.publish_release.conclusion != 'failure' }}
+        run: node scripts/marketplace-publish.mjs --extension enthali.jarvis-core --package-path packages/core/jarvis-core-*.vsix $CHANNEL_FLAG
 
-   Note: ``files: 'packages/core/*.vsix'`` is updated from ``'*.vsix'`` to reflect
-   the actual VSIX location in the monorepo.
+   * The helper publishes the already-built VSIX with ``vsce publish --oidc
+     --packagePath`` — no double-bundle (see Idempotent publish).
+   * No ``env`` block and no ``secrets.*`` reference: the identity is the run itself.
+   * The add-on steps use the same shape with ``packages/<name>/jarvis-<name>-*.vsix``.
+   * ``@vscode/vsce`` in the root ``package.json`` is ``^4.1.1``; ``--oidc`` is not in
+     the 3.x line the repository used before, so the upgrade is part of this design.
+   * Actions are on their Node-24 majors: ``actions/checkout@v7``,
+     ``actions/setup-node@v7``, ``softprops/action-gh-release@v3``. ``node-version``
+     stays ``'22'``, which is the toolchain for the build and satisfies the ``vsce``
+     4.x engine range ``>= 22``; the action majors concern the runtime of the
+     actions themselves, not that toolchain.
+   * Channel flags are added to these steps by ``DES_REL_CHANNEL``; the shape above
+     is the release channel.
+   * The Marketplace side is a Trusted Publishing policy on publisher ``enthali``
+     bound to repository ``enthali/jarvis`` and workflow file ``release.yml`` with no
+     environment. It lives in the Marketplace, outside this repository, and is
+     configured by the repository owner. The workflow cannot publish until it exists.
+   * The GitHub Release step (``softprops/action-gh-release``) comes first and uploads
+     all seven supported extension VSIXs
+     (``packages/{core,pim,pim-outlook-com,recorder,mcp,flow,kanban}/*.vsix``),
+     so a failed Marketplace publish leaves the GitHub Release in place.
+   * The workflow packages each extension with ``vsce package --no-dependencies`` in
+     its package directory before the Release step; core is bundled first with
+     ``node packages/core/build.js --minify``.
+
+   **Idempotent publish.** Each ``Publish … to Marketplace`` step runs
+   ``node scripts/marketplace-publish.mjs --extension <publisher.name>
+   --package-path <glob> [$CHANNEL_FLAG]`` instead of calling ``vsce publish``
+   directly. The script is the one place that decides skip, retry and failure:
+
+   #. It reads the version from the ``.vsix`` file name
+      (``jarvis-<name>-MAJOR.MINOR.PATCH.vsix``); there is no second source.
+   #. It runs ``vsce show <extension> --json`` and, when that version is among the
+      listed versions, prints that it is already published and exits 0. A
+      Marketplace version is unique per extension, so the check ignores the
+      channel: a stable release cannot be published over a pre-release of the
+      same number either. When ``vsce show`` itself fails, the answer is unknown
+      and the script goes on to publish; publishing is the authority.
+   #. It runs ``vsce publish --oidc --packagePath <vsix> --no-dependencies
+      [--pre-release]`` with the flag it received, so every attempt keeps the
+      channel of the first.
+   #. When the publish exits non-zero it waits (15 s, then 45 s), runs the
+      ``vsce show`` check again and, when the version is now listed, exits 0,
+      because a timeout can happen after the Marketplace accepted the upload.
+      Otherwise it retries, three attempts in total, and exits 1 after the last.
+   #. The publish steps run under the gate of Same-tag recovery, not only when
+      every earlier publish step succeeded. One persistent failure therefore
+      fails the job at the end but does not strand the extensions after it.
+
+   The script exposes its decision functions (version from file name, is the
+   version listed, retry loop with injectable ``show``, ``publish`` and ``sleep``)
+   so tests run it without network, as ``scripts/release-notes-publication.mjs``
+   does. Because every publish step logs which of skip, published or retried
+   happened, a re-run is reviewable from the log. A re-run is started from the
+   workflow run (re-run failed jobs) for the same tag; no tag, version or secret
+   changes.
+
+   **Same-tag recovery.** Re-running the job executes every step again, including
+   the GitHub Release steps. ``softprops/action-gh-release`` would then upload the
+   seven VSIXs over the assets of an already public Release, which can disturb the
+   public download path and is rejected by immutable releases. The workflow
+   therefore decides before the Release steps:
+
+   #. A step ``find_release`` reads ``GET /repos/{owner}/{repo}/releases/tags/{tag}``
+      with ``GITHUB_TOKEN``. The endpoint answers 404 for a draft, so a published
+      Release is the one it finds; it reports ``published`` and the release id.
+   #. ``Create draft GitHub Release`` and ``Publish verified GitHub Release`` run
+      only when no published Release exists, so a public Release is never
+      uploaded over or edited.
+   #. ``verify_release`` runs in both cases, on the id of the draft just created
+      or of the published Release found. Beside the title and body it requires the
+      seven VSIX assets by name, each uploaded and of nonzero size; a missing
+      or incomplete asset or a body mismatch fails the job with a diagnostic
+      naming the asset, and is never accepted silently. The job never repairs or
+      replaces a public asset by itself.
+   #. The Marketplace steps need ``verify_release`` to have succeeded and
+      ``publish_release`` not to have failed (it is skipped on a recovery run).
+
+   A first run is unchanged: no published Release exists, so the draft is created,
+   verified and published as before. Draft handling is untouched: a draft left by
+   a failed verification is updated in place by the next run.
 
    **Acceptance Criteria (testable)**
 
-   * AC-1: ``.github/workflows/release.yml`` contains the ``Publish to VS Code Marketplace`` step
-   * AC-2: The step uses ``--packagePath`` pointing to ``packages/core/jarvis-core-*.vsix``
-   * AC-3: The ``VSCE_PAT`` env var is sourced from ``secrets.VSCE_PAT``
-   * AC-4: The Create GitHub Release step ``files`` pattern covers all VSIX locations
+   * AC-1: ``.github/workflows/release.yml`` contains a ``Publish … to Marketplace``
+     step for ``enthali.jarvis-core`` and for each supported add-on defined in
+     ``DES_MOD_MONOREPO`` (PIM, PIM Outlook COM, Recorder, MCP, Flow, Kanban),
+     with no legacy ``enthali.jarvis`` or retired Suite step
+   * AC-2: Each step passes ``--package-path`` pointing to
+     ``packages/<name>/jarvis-<name>-*.vsix`` (``packages/core/jarvis-core-*.vsix``
+     for core) to ``scripts/marketplace-publish.mjs``
+   * AC-3: The helper publishes with ``vsce publish --oidc`` and ``release.yml``
+     contains neither ``VSCE_PAT`` nor ``secrets.VSCE_PAT``
+   * AC-4: The Create GitHub Release step ``files`` pattern covers all seven
+     VSIX locations and precedes every publish step
+   * AC-5: The workflow ``permissions`` contain ``id-token: write`` and
+     ``contents: write``
+   * AC-6: The root ``package.json`` declares ``@vscode/vsce`` at ``^4.1.1`` or newer
+     and ``package-lock.json`` resolves it to ``4.1.1`` or newer
+   * AC-7: ``release.yml`` uses ``actions/checkout@v7``, ``actions/setup-node@v7`` and
+     ``softprops/action-gh-release@v3``, and no action pinned to a Node-20 major
+   * AC-8: Every ``Publish … to Marketplace`` step runs
+     ``scripts/marketplace-publish.mjs`` with ``--extension``, ``--package-path``
+     of its own package and ``$CHANNEL_FLAG``, carries no ``env`` block, and has
+     an ``if`` that does not require the previous publish step to have succeeded
+   * AC-9: The script skips and exits 0 when the version from the ``.vsix`` file
+     name is in the ``vsce show --json`` version list, and calls no publish
+   * AC-10: The script publishes when the version is not listed or ``vsce show``
+     fails, always passing ``--oidc``, ``--packagePath`` and the received channel flag
+   * AC-11: After a failed publish the script retries up to three attempts in
+     total, pausing before each retry and checking the version list again; a
+     version found listed ends the run with exit 0, and exhausted attempts end it
+     with exit 1
+   * AC-12: ``release.yml`` has a ``find_release`` step before the Release steps;
+     ``Create draft GitHub Release`` and ``Publish verified GitHub Release`` are
+     skipped when it reports a published Release, and ``verify_release`` runs
+     either way on the draft or published release id
+   * AC-13: ``verify_release`` fails, naming the asset, when the Release lacks
+     any of the seven VSIX asset names or lists one that is not uploaded or has
+     size zero, and when its body differs from the approved release notes
+   * AC-14: Every Marketplace step requires ``verify_release`` to have succeeded
+     and ``publish_release`` not to have failed, so a recovery run reaches the
+     Marketplace steps with the original channel flag
 
-   .. note::
-      The complete current workflow (including all add-on publish steps and the
-      ``packages/core-gh`` legacy build) is described in **SPEC_REL_COREGH**.
 
-
-.. spec:: Legacy Package → Migration Shim (enthali.jarvis)
-   :id: SPEC_REL_COREGH
-   :status: draft
-   :links: REQ_REL_RELEASEACTION; REQ_REL_RETIRENORELEASE
+.. design:: Release Channels in release.yml
+   :id: DES_REL_CHANNEL
+   :status: implemented
+   :details: REQ_REL_CHANNEL
 
    **Description:**
-   ``packages/core-gh/`` produces the legacy ``enthali.jarvis`` VSIX for GitHub
-   Releases. In its **final** release it is no longer a re-export of ``core`` — it is
-   converted into a self-contained **migration shim** with its own minimal bundle.
-   It no longer shares ``out/extension.js`` from ``packages/core/``.
-
-   **Directory layout (committed):**
-
-   .. code-block:: text
-
-      packages/core-gh/
-        package.json        ← name="jarvis", minimal contributes (migration only)
-        build.js            ← esbuild script bundling src/extension.ts
-        src/extension.ts    ← migration shim entry point (see SPEC_REL_RETIRESHIM)
-        src/migrate.ts      ← migration logic (install/uninstall/fallback)
-        README.md           ← explains EOL status, links to jarvis-core
-        .vscodeignore       ← excludes src/, *.map, *.ts; preserves out/
-        resources/          ← jarvis.svg, jarvis-128.png
-        schemas/            ← (removed — shim contributes no yamlValidation)
-
-   **Manifest reduction (``core-gh/package.json``):**
-
-   * ``viewsContainers``, ``views``, ``commands``, ``menus``, ``configuration`` and
-     ``yamlValidation`` contributions are **removed** — the shim registers no UI.
-   * ``activationEvents`` is reduced to ``onStartupFinished`` only.
-   * ``main`` points to ``./out/extension.js`` (the shim's own bundle).
-   * Adopts the package contract (SPEC_REL_PKGCONTRACT): ``build.js``,
-     ``bundle`` / ``vscode:prepublish`` scripts, ``esbuild`` devDependency.
-
-   **Key rules:**
-
-   * ``core-gh`` now has its **own** ``src/`` and ``build.js``; the prior
-     "contributes must stay in sync with core" constraint is **removed** (this is the
-     EOL CR that SPEC_REL_COREGH previously anticipated).
-   * CI **no longer copies** ``packages/core/out/`` into ``core-gh``; ``core-gh``
-     builds its own bundle via ``vscode:prepublish``.
-   * ``enthali.jarvis`` is NOT published to the Marketplace — GitHub Release upload only.
-   * This is the **final** ``enthali.jarvis`` release; the VSIX remains downloadable so
-     existing users still receive it via the self-update check (REQ_REL_UPDATECHECK)
-     and are migrated.
-
-   **CI steps for core-gh packaging (in release.yml):**
+   ``release.yml`` derives the channel from ``github.ref_name`` once, as a job
+   environment variable, and uses it in three places: the ``vsce package`` steps,
+   the ``vsce publish`` steps, and the GitHub Release step. The trigger stays
+   ``tags: ['v*']``, which already matches ``v0.35.1-pre``.
 
    .. code-block:: yaml
 
-      - name: Package enthali.jarvis (legacy migration shim)
-        run: cd packages/core-gh && npx vsce package --no-dependencies
+      jobs:
+        release:
+          env:
+            CHANNEL_FLAG: ${{ endsWith(github.ref_name, '-pre') && '--pre-release' || '' }}
 
-   **Complete release.yml CI sequence:**
+      - name: Package enthali.jarvis-core
+        run: cd packages/core && npx vsce package --no-dependencies $CHANNEL_FLAG
 
-   1. ``npm ci`` + ``npm run compile`` + esbuild bundle (core)
-   2. Package ``enthali.jarvis-core`` from ``packages/core/``
-   3. Build + package ``enthali.jarvis`` migration shim from ``packages/core-gh/``
-      (own ``vscode:prepublish`` — no bundle copy from core)
-   4. Package add-ons (``pim``, ``recorder``, ``mcp``, ``flow``, ``syspilot``) — each runs own ``vscode:prepublish``
-   5. GitHub Release — upload all VSIXs (core, core-gh shim, pim, recorder, mcp, flow, syspilot)
-   6. Marketplace publish — ``jarvis-core`` + add-ons only (NOT ``jarvis``)
+      - name: Create GitHub Release (draft; verified and published in DES_REL_RELEASEACTION)
+        uses: softprops/action-gh-release@v3
+        with:
+          name: ${{ github.ref_name }}
+          body_path: ${{ runner.temp }}/release-body.md
+          draft: true
+          generate_release_notes: false
+          prerelease: ${{ endsWith(github.ref_name, '-pre') }}
+
+      - name: Publish enthali.jarvis-core to Marketplace
+        run: npx vsce publish --oidc --packagePath packages/core/jarvis-core-*.vsix --no-dependencies $CHANNEL_FLAG
+
+   The other six Marketplace packages follow the same shape. The unquoted
+   ``$CHANNEL_FLAG`` expands to nothing on a release, so the release channel runs
+   exactly the commands it ran before.
+
+   **Design notes:**
+
+   * **Why the flag goes to both** ``package`` **and** ``publish``. ``vsce package
+     --pre-release`` writes the Marketplace pre-release property into the VSIX;
+     that is what makes the upload a pre-release. ``vsce publish --pre-release``
+     with ``--packagePath`` uploads nothing different, but it refuses a VSIX that
+     was not packaged as a pre-release (``vsce`` 4.1.1, ``src/publish.ts``).
+     Both flags come from the one expression, so a mismatch fails the step
+     instead of publishing a version on the wrong channel.
+
+   * **Why the manifests are untouched.** ``vsce`` 4.1.1 rejects a SemVer
+     pre-release suffix in the manifest version
+     (``src/publish.ts``: "The VS Marketplace doesn't support prerelease
+     versions"). The channel lives in the tag and the flag; ``package.json`` stays
+     ``MAJOR.MINOR.PATCH``.
+
+   * **Why the update check needs no change.** ``DES_REL_UPDATECHECK`` reads
+     ``/releases/latest``, which GitHub defines to exclude pre-releases, so
+     marking the GitHub Release as a pre-release is what keeps it out of the
+     check. The check is not edited and must not be changed to list releases. The
+     consequence is that a user on the GitHub update path who runs a pre-release
+     is not notified of a newer pre-release by that path; the Marketplace
+     delivers pre-releases to users who opted in.
+
+   * **Why the Release Contract is part of the design.** The tag is irreversible
+     once pushed, and the channel is chosen by its spelling. Stating the tag
+     spellings in the Contract makes the spelling a checked decision.
+     ``docs/Jarvis Contracts/release.md`` is not governed by a Need of its own;
+     ``REQ_REL_CHANNEL`` AC-7 is the trace for it, as ``REQ_REL_DOCSWORKFLOW``
+     AC-9 is for the ``docs.yml`` check.
 
    **Acceptance Criteria (testable)**
 
-   * AC-1: ``packages/core-gh/`` contains ``package.json``, ``build.js``,
-     ``src/extension.ts``, ``README.md``, ``resources/``
-   * AC-2: ``core-gh/package.json`` ``name`` is ``"jarvis"``; ``contributes`` declares
-     no views, commands, or yamlValidation; ``activationEvents`` is
-     ``["onStartupFinished"]``
-   * AC-3: ``cd packages/core-gh && npm run bundle && vsce package --no-dependencies``
-     succeeds **without** copying any bundle from ``packages/core/``
-   * AC-4: ``enthali.jarvis`` shim VSIX is uploaded to GitHub Release
-   * AC-5: ``enthali.jarvis`` VSIX is NOT in any marketplace publish step
-   * AC-6: No ``enthali.jarvis`` release is produced after this shim release
+   * AC-1: ``release.yml`` keeps its file name and ``on.push.tags`` of ``['v*']``,
+     and no other workflow file publishes to the Marketplace
+   * AC-2: ``release.yml`` defines ``CHANNEL_FLAG`` from
+     ``endsWith(github.ref_name, '-pre')`` as ``--pre-release`` or the empty string
+   * AC-3: The ``vsce package`` steps and ``vsce publish`` steps of all seven
+     Marketplace packages (core, PIM, PIM Outlook COM, Recorder, MCP, Flow,
+     Kanban) each contain ``$CHANNEL_FLAG``, and ``release.yml`` contains no
+     legacy ``enthali.jarvis`` shim step
+   * AC-4: The Create GitHub Release step sets ``prerelease`` from
+     ``endsWith(github.ref_name, '-pre')``
+   * AC-5: ``version`` in the root and every ``packages/*/package.json`` matches
+     ``^\d+\.\d+\.\d+$``
+   * AC-6: ``docs/Jarvis Contracts/release.md`` contains the tag rules ``v{version}``
+     and ``v{version}-pre``, and the ``(Pre-Release)`` heading rule
+   * AC-7: ``docs/user guides/getting-started.md`` or ``core.md`` names *Switch to
+     Pre-Release Version* and *Switch to Release Version*
 
 
-.. spec:: No-Push Constraint in Release Agent
-   :id: SPEC_REL_BRANCHRETENTION
+.. design:: No-Push Constraint in Release Agent
+   :id: DES_REL_BRANCHRETENTION
    :status: implemented
-   :links: REQ_REL_BRANCHRETENTION
+   :details: REQ_REL_BRANCHRETENTION
 
    **Description:**
    The Release Agent `Constraints` block SHALL include the instruction:
    "Do NOT push feature branches to origin after merging."
 
-   <!-- Implementation: SPEC_REL_BRANCHRETENTION -->
+   <!-- Implementation: DES_REL_BRANCHRETENTION -->
    <!-- Requirements: REQ_REL_BRANCHRETENTION -->
 
 
-.. spec:: No Direct Commits Policy in copilot-instructions
-   :id: SPEC_REL_NOHOTFIX
+.. design:: No Direct Commits Policy in copilot-instructions
+   :id: DES_REL_NOHOTFIX
    :status: implemented
-   :links: REQ_REL_NOHOTFIX
+   :details: REQ_REL_NOHOTFIX
 
    **Description:**
    The `## Git Workflow` section in `.github/copilot-instructions.md` SHALL explicitly
@@ -436,10 +612,10 @@ Release Design Specifications
    commits to `main`.
 
 
-.. spec:: Sphinx Configuration Migration to needs_fields + requirements.txt
-   :id: SPEC_REL_SPHINXCOMPAT
+.. design:: Sphinx Configuration Migration to needs_fields + requirements.txt
+   :id: DES_REL_SPHINXCOMPAT
    :status: implemented
-   :links: REQ_REL_SPHINXCOMPAT
+   :details: REQ_REL_SPHINXCOMPAT
 
    **Description:**
    Three changes to fix CI docs deploy and synchronise local/CI environments:
@@ -452,16 +628,17 @@ Release Design Specifications
 
    3. Update `docs/conf.py`: remove `needs_extra_options`, `needs_statuses`,
       `html_static_path`; add `needs_fields` dict with `priority`, `rationale`,
-      `acceptance_criteria` (plain string fields) and `status` with enum constraint.
+      `realized_by` (plain string fields) and `status` with enum constraint.
 
-   <!-- Implementation: SPEC_REL_SPHINXCOMPAT -->
+   <!-- Implementation: DES_REL_SPHINXCOMPAT -->
    <!-- Requirements: REQ_REL_SPHINXCOMPAT -->
 
 
-.. spec:: GitHub API Fetch and Version Compare
-   :id: SPEC_REL_UPDATECHECK
+.. design:: GitHub API Fetch and Version Compare
+   :id: DES_REL_UPDATECHECK
    :status: implemented
-   :links: REQ_REL_UPDATECHECK; SPEC_DEV_LOGCHANNEL
+   :details: REQ_REL_UPDATECHECK
+   :links: DES_DEV_LOGCHANNEL
 
    **Description:**
    Create a new module ``src/updateCheck.ts`` with the core update-check logic.
@@ -516,15 +693,15 @@ Release Design Specifications
 
    * Calls ``fetchLatestRelease()``
    * Compares ``tag_name`` with ``context.extension.packageJSON.version``
-   * If newer → calls notification flow (SPEC_REL_UPDATENOTIFY)
+   * If newer → calls notification flow (DES_REL_UPDATENOTIFY)
    * If equal/older and ``silent === false`` → shows "up to date" message
    * On error and ``silent === true`` → swallow silently
 
 
-.. spec:: Update Notification UX
-   :id: SPEC_REL_UPDATENOTIFY
+.. design:: Update Notification UX
+   :id: DES_REL_UPDATENOTIFY
    :status: implemented
-   :links: REQ_REL_UPDATENOTIFY; REQ_REL_UPDATEINSTALL
+   :details: REQ_REL_UPDATENOTIFY; REQ_REL_UPDATEINSTALL
 
    **Description:**
    Show an information notification with two action buttons when an update is available.
@@ -553,17 +730,17 @@ Release Design Specifications
 
    1. Build the extension ID → VSIX filename mapping:
 
-      =============================== ======================================
-      Extension ID                    VSIX filename
-      =============================== ======================================
-      ``enthali.jarvis``              ``jarvis-{version}.vsix``
-      ``enthali.jarvis-core``         ``jarvis-core-{version}.vsix``
-      ``enthali.jarvis-pim``          ``jarvis-pim-{version}.vsix``
-      ``enthali.jarvis-recorder``     ``jarvis-recorder-{version}.vsix``
-      ``enthali.jarvis-mcp``          ``jarvis-mcp-{version}.vsix``
-      ``enthali.jarvis-flow``         ``jarvis-flow-{version}.vsix``
-      ``enthali.jarvis-syspilot``     ``jarvis-syspilot-{version}.vsix``
-      =============================== ======================================
+      ================================== ===========================================
+      Extension ID                       VSIX filename
+      ================================== ===========================================
+      ``enthali.jarvis-core``            ``jarvis-core-{version}.vsix``
+      ``enthali.jarvis-pim``             ``jarvis-pim-{version}.vsix``
+      ``enthali.jarvis-pim-outlook-com`` ``jarvis-pim-outlook-com-{version}.vsix``
+      ``enthali.jarvis-recorder``        ``jarvis-recorder-{version}.vsix``
+      ``enthali.jarvis-mcp``             ``jarvis-mcp-{version}.vsix``
+      ``enthali.jarvis-flow``            ``jarvis-flow-{version}.vsix``
+      ``enthali.jarvis-kanban``          ``jarvis-kanban-{version}.vsix``
+      ================================== ===========================================
 
    2. Collect installed ``enthali.jarvis*`` extension IDs via
       ``vscode.extensions.all``.
@@ -597,10 +774,11 @@ Release Design Specifications
          }
 
 
-.. spec:: Command Registration and Activation Hook
-   :id: SPEC_REL_UPDATECOMMAND
+.. design:: Command Registration and Activation Hook
+   :id: DES_REL_UPDATECOMMAND
    :status: implemented
-   :links: REQ_REL_UPDATECOMMAND; SPEC_DEV_LOGCHANNEL
+   :details: REQ_REL_UPDATECOMMAND
+   :links: DES_DEV_LOGCHANNEL
 
    **Description:**
    Register the manual command and wire the automatic check into the activation flow.
@@ -636,16 +814,19 @@ Release Design Specifications
       );
 
 
-.. spec:: Release Notes on Update
-   :id: SPEC_REL_RELEASENOTES
+.. design:: Release Notes on Update
+   :id: DES_REL_RELEASENOTES
    :status: implemented
-   :links: REQ_REL_NOTESTARGET; REQ_REL_NOTESMARKER; REQ_REL_NOTESONCE; REQ_REL_NOTESCOMMAND; REQ_REL_NOTESSETTING; REQ_CFG_FIXEDPATHS; REQ_CFG_PATHSINGLESOURCE; REQ_CFG_IGNOREPATTERNS; SPEC_CFG_PATHRESOLVER; SPEC_DEV_LOGCHANNEL
+   :details: REQ_REL_NOTESTARGET; REQ_REL_NOTESMARKER; REQ_REL_NOTESONCE; REQ_REL_NOTESCOMMAND; REQ_REL_NOTESSETTING; REQ_CFG_FIXEDPATHS; REQ_CFG_PATHSINGLESOURCE; REQ_CFG_IGNOREPATTERNS
+   :links: DES_CFG_PATHRESOLVER; DES_DEV_LOGCHANNEL
 
    **Description:**
    New module ``packages/core/src/engine/core/releaseNotes.ts`` shows the GitHub
    release page for the installed version in the editor's own browser view —
    automatically the first time that version runs, and on demand from the
-   Command Palette. Contributed by ``enthali.jarvis-core`` only.
+   Command Palette. The page is found by asking GitHub which of ``v{version}``
+   and ``v{version}-pre`` exists (``REQ_REL_NOTESTARGET``). Contributed by
+   ``enthali.jarvis-core`` only.
 
    **Manifest contributions (**\ ``packages/core/package.json``\ **):**
 
@@ -669,10 +850,9 @@ Release Design Specifications
       }
 
    No new settings group is introduced, so ``REQ_CFG_GROUPS`` is neither
-   extended nor contradicted here. That requirement and ``SPEC_CFG_MANIFEST``
+   extended nor contradicted here. That requirement and ``DES_CFG_MANIFEST``
    are both stale and were escalated by GH #60; this element defines its own
-   contributions rather than amending that snapshot, following the
-   ``SPEC_HOOK_AUTOINST`` precedent.
+   contributions rather than amending that snapshot.
 
    **Marker file:**
 
@@ -710,10 +890,37 @@ Release Design Specifications
       const INTEGRATED_BROWSER = 'workbench.action.browser.open';
       const SIMPLE_BROWSER_OPEN = 'simpleBrowser.api.open';
 
-      function notesUri(version: string): vscode.Uri {
-          return vscode.Uri.parse(
-              `https://github.com/enthali/jarvis/releases/tag/v${version}`
-          );
+      const RELEASES_URL = 'https://github.com/enthali/jarvis/releases';
+      const LOOKUP_TIMEOUT_MS = 5000;
+
+      // true: the release exists; false: it does not; undefined: cannot tell.
+      async function releaseExists(tag: string): Promise<boolean | undefined> {
+          try {
+              const res = await fetch(
+                  `https://api.github.com/repos/enthali/jarvis/releases/tags/${tag}`,
+                  {
+                      headers: { 'User-Agent': 'Jarvis-VSCode-Extension' },
+                      signal: AbortSignal.timeout(LOOKUP_TIMEOUT_MS)
+                  }
+              );
+              if (res.status === 200) { return true; }
+              return res.status === 404 ? false : undefined;
+          } catch {
+              return undefined;
+          }
+      }
+
+      async function notesUri(version: string): Promise<vscode.Uri> {
+          for (const tag of [`v${version}`, `v${version}-pre`]) {
+              const exists = await releaseExists(tag);
+              if (exists === undefined) { break; }
+              if (exists) {
+                  return vscode.Uri.parse(
+                      `https://github.com/enthali/jarvis/releases/tag/${tag}`
+                  );
+              }
+          }
+          return vscode.Uri.parse(RELEASES_URL);
       }
 
       async function openInEditor(uri: vscode.Uri): Promise<boolean> {
@@ -724,7 +931,7 @@ Release Design Specifications
       }
 
       async function open(version: string, log?: vscode.LogOutputChannel): Promise<void> {
-          const uri = notesUri(version);
+          const uri = await notesUri(version);
           try {
               if (await openInEditor(uri)) { return; }
               log?.warn(`[ReleaseNotes] integrated browser unavailable: ${uri.toString()}`);
@@ -871,15 +1078,27 @@ Release Design Specifications
      activate in the same workspace, so nine of them would write the same
      marker file and race to announce the same update, and each would
      contribute its own palette entry. Same single-writer constraint, and the
-     same premise, as ``SPEC_CFG_IGNOREMANAGER`` (``US_CFG_RUNTIMELAYOUT``
+     same premise, as ``DES_CFG_IGNOREMANAGER`` (``US_CFG_RUNTIMELAYOUT``
      AC-5: no activation order is guaranteed).
 
-   * **No network call is made by this module.** The URL is built from a version
-     already known locally. The browser view then fetches the page, as any
-     browser would; what ``REQ_REL_NOTESTARGET`` AC-4 rules out is Jarvis
-     resolving or validating the target itself. ``SPEC_REL_UPDATECHECK`` uses
-     the API because only the API knows what the newest release is; that reason
-     does not apply to a version the extension host is currently running.
+   * **Why the module now asks GitHub, and only inside** ``open()``. The channel
+     is in the tag and not in the manifest (``REQ_REL_CHANNEL``), so the installed
+     version no longer determines the URL. The request is made in ``open()``
+     and nowhere earlier, so every path that returns before it — marker equal,
+     no workspace, silent first run, setting off — still makes no request. The
+     marker is written before ``open()`` runs, so a failing lookup cannot
+     disturb it.
+
+   * **Why the first non-answer ends the lookup.** ``404`` for ``v{version}``
+     means "try the other tag"; a timeout, an error or a rate limit means GitHub
+     was not asked successfully, and a second request would meet the same
+     condition. The release list is the target in both cases: it exists whatever
+     the reason the lookup failed.
+
+   * **The tag order is fixed, release first.** Both tags cannot exist for one
+     version (``REQ_REL_CHANNEL`` keeps versions strictly increasing across
+     channels), so the order only decides how many requests a pre-release user
+     costs: two, against one for a release.
 
    **Acceptance Criteria:**
 
@@ -894,10 +1113,11 @@ Release Design Specifications
      setting ``true``, activation opens the notes for the installed version
    * AC-5: With the marker equal to the installed version, activation opens
      nothing, shows no notification and makes no network request
-   * AC-6: With a marker differing from the installed version and the setting
-     ``true``, exactly one ``simpleBrowser.api.open`` call is made, with a
-     ``Uri`` of ``https://github.com/enthali/jarvis/releases/tag/v{installed}``,
-     and ``vscode.env.openExternal`` is not called
+   * AC-6: With a marker differing from the installed version, the setting
+     ``true`` and the lookup answering ``200`` for ``v{installed}``, exactly one
+     ``simpleBrowser.api.open`` call is made, with a ``Uri`` of
+     ``https://github.com/enthali/jarvis/releases/tag/v{installed}``, after
+     exactly one lookup request, and ``vscode.env.openExternal`` is not called
    * AC-7: With a marker differing from the installed version and the setting
      ``false``, nothing is opened and the marker is advanced to the installed
      version
@@ -918,15 +1138,30 @@ Release Design Specifications
    * AC-13: No package other than ``core`` registers ``jarvis.showReleaseNotes``
      or reads or writes the marker file
    * AC-14: Activation completes even if ``simpleBrowser.api.open`` never
-     resolves
+     resolves, and even if a lookup request never resolves
    * AC-15: ``vscode.env.openExternal`` appears in this module only on the
      user-chosen branch of AC-10
+   * AC-16: With the lookup answering ``404`` for ``v{installed}`` and ``200`` for
+     ``v{installed}-pre``, two requests are made, in that order, and the ``Uri``
+     is ``https://github.com/enthali/jarvis/releases/tag/v{installed}-pre``
+   * AC-17: With the lookup answering ``404`` for both tags, the ``Uri`` is
+     ``https://github.com/enthali/jarvis/releases``
+   * AC-18: With the first lookup request failing, timing out, or answered with
+     a status other than ``200`` or ``404``, no second request is made, the
+     ``Uri`` is ``https://github.com/enthali/jarvis/releases``, the notes are still
+     opened, and no error is shown
+   * AC-19: Lookup requests are sent to
+     ``https://api.github.com/repos/enthali/jarvis/releases/tags/{tag}`` with a
+     ``User-Agent`` header, with no ``Authorization`` header, and with a time
+     limit
+   * AC-20: The manual command of AC-11 resolves the target as in AC-6, AC-16,
+     AC-17 and AC-18
 
 
-.. spec:: Extension Package Contract
-   :id: SPEC_REL_PKGCONTRACT
+.. design:: Extension Package Contract
+   :id: DES_REL_PKGCONTRACT
    :status: implemented
-   :links: REQ_REL_PKGCONTRACT
+   :details: REQ_REL_PKGCONTRACT
 
    **Description:**
    Every publishable Jarvis extension (core and all add-ons) SHALL conform to a
@@ -984,6 +1219,10 @@ Release Design Specifications
      pointing to ``resources/jarvis-128.png`` (128×128 PNG). The PNG is generated
      from ``resources/jarvis.svg`` via ``scripts/generate-icons.mjs``. The
      ``resources/`` directory is NOT excluded by ``.vscodeignore``.
+   * AC-9 (``vscode-minimum-1-144`` CR): Every publishable extension's
+     ``package.json`` has ``"engines": { "vscode": "^1.144.0" }``. The
+     repository root manifest and the workspace entries in ``package-lock.json``
+     carry the same value, so the lockfile does not contradict the manifests.
 
    **Rationale:**
    Without bundling, ``vsce`` in an npm-workspaces monorepo either fails (``../../``
@@ -993,10 +1232,10 @@ Release Design Specifications
    resolved by the VS Code extension host.
 
 
-.. spec:: Icon Generation and Alignment
-   :id: SPEC_REL_ICONALIGN
+.. design:: Icon Generation and Alignment
+   :id: DES_REL_ICONALIGN
    :status: implemented
-   :links: REQ_REL_ICONALIGN; REQ_REL_PKGCONTRACT
+   :details: REQ_REL_ICONALIGN; REQ_REL_PKGCONTRACT
 
    **Description:**
    All Jarvis icons are derived from a single monochromatic SVG source file.
@@ -1007,7 +1246,7 @@ Release Design Specifications
 
    ``resources/jarvis.svg``
       Monochromatic SVG (``viewBox="0 0 24 24"``, ``stroke="currentColor"``).
-      Used directly by ``core`` and ``core-gh`` as the VS Code activity bar icon.
+      Used directly by ``core`` as the VS Code activity bar icon.
       The icon depicts a right-pointing play triangle with a serif J inside.
 
    **Generation Script:**
@@ -1015,9 +1254,8 @@ Release Design Specifications
    ``scripts/generate-icons.mjs``
       Reads the source SVG and produces:
 
-      * **SVG copies** → ``packages/core/resources/jarvis.svg``,
-        ``packages/core-gh/resources/jarvis.svg``
-      * **128×128 marketplace PNGs** → ``packages/{core,core-gh,mcp,pim,recorder}/resources/jarvis-128.png``
+      * **SVG copy** → ``packages/core/resources/jarvis.svg``
+      * **128×128 marketplace PNGs** → ``packages/{core,mcp,pim,pim-outlook-com,recorder}/resources/jarvis-128.png``
 
       The marketplace PNG renders the same triangle and J with brand colours
       (light-blue fill ``#6cc2e0``, white J ``#ffffff``, dark background
@@ -1036,8 +1274,9 @@ Release Design Specifications
 
    * AC-1: ``resources/jarvis.svg`` is a valid monochromatic SVG using only
      ``currentColor`` — no hardcoded colour values.
-   * AC-2: ``scripts/generate-icons.mjs`` produces SVG copies for ``core`` and
-     ``core-gh``, and 128×128 PNGs for all five publishable packages.
+   * AC-2: ``scripts/generate-icons.mjs`` produces the SVG copy for ``core``
+     and 128×128 PNGs for ``core``, ``mcp``, ``pim``, ``pim-outlook-com``, and
+     ``recorder`` (no legacy ``enthali.jarvis`` shim output).
    * AC-3: The marketplace PNG uses the same triangle + J shape as the SVG source,
      rendered with brand colours.
    * AC-4: ``npm run generate-icons`` is defined in the root ``package.json``.
@@ -1045,177 +1284,50 @@ Release Design Specifications
      is required.
 
 
-.. spec:: Migration Shim Activation
-   :id: SPEC_REL_RETIRESHIM
-   :status: draft
-   :links: REQ_REL_RETIRESHIM; SPEC_REL_COREGH
+.. design:: Contract Needs Check Script
+   :id: DES_REL_NEEDSCHECK
+   :status: implemented
+   :details: REQ_REL_NEEDSCHECK
 
    **Description:**
-   ``packages/core-gh/src/extension.ts`` is the migration shim entry point. Its
-   ``activate()`` registers **no** Jarvis runtime surfaces and runs the migration
-   sequence only.
+   Jarvis delegates the Needs check to the shared ``syspilot.needs-check`` skill script
+   at ``<jarvis-actors-folder>/skills/syspilot.needs-check/scripts/check_contract_needs.py``
+   (standard library only, seeded from Syspilot ``v0.14.0``). Rule semantics and CLI
+   details are maintained in ``syspilot.needs-check/SKILL.md``; release QA for the
+   script lives in Syspilot's repository test suite. The duplicated repo-local script
+   ``scripts/check_contract_needs.py`` and its coupled unit tests
+   (``scripts/test_check_contract_needs.py``,
+   ``scripts/test_check_contract_needs_adversarial.py``) are retired.
 
-   **activate() implementation:**
+   Gate invocation (run by Project Manager before squash integration into
+   ``development``):
 
-   .. code-block:: typescript
+   .. code-block:: powershell
 
-      import * as vscode from 'vscode';
-      import { migrate } from './migrate';
+      # Precondition: working tree is clean (the shared script reads HEAD docs and
+      # the Contract from the working tree, not from a detached HEAD worktree).
+      if (git status --porcelain) { throw "Working tree must be clean before running Needs check." }
+      $base = git merge-base development HEAD
+      $skill = "<jarvis-actors-folder>/skills/syspilot.needs-check"
+      python "$skill/scripts/check_contract_needs.py" --base $base --mode after-validation
 
-      export function activate(context: vscode.ExtensionContext): void {
-        // Register NO views, NO heartbeat, NO message processing, NO commands.
-        // The shim's only job is to migrate to enthali.jarvis-core and remove itself.
-        void vscode.window.showInformationMessage(
-          'Jarvis has moved to "Jarvis Core" (enthali.jarvis-core). Migrating…'
-        );
-        void migrate(context);
-      }
+   Accepted delta from the retired repo-local script:
 
-      export function deactivate(): void { /* nothing */ }
+   * Bare ``n/a`` is no longer accepted as a ``User Validation`` waiver; a non-empty
+     reason in parentheses (``n/a (<reason>)``) is required.
+   * Because the shared script builds head from the working tree and checks out
+     ``--base`` directly (no internal ``merge-base``), the gate invocation above
+     enforces a clean tree and passes ``git merge-base development HEAD`` explicitly.
+
+   Whether CI also runs the check is decided with Admin when the workflow is changed.
 
    **Acceptance Criteria:**
 
-   * AC-1: ``activate()`` registers no tree views, no heartbeat scheduler, no
-     message-queue processing, and no Jarvis commands.
-   * AC-2: On activation an information notification states that Jarvis has moved to
-     ``enthali.jarvis-core`` and migration is in progress.
-   * AC-3: ``activate()`` delegates all migration work to ``migrate()`` and returns
-     immediately (non-blocking).
-
-
-.. spec:: Ensure jarvis-core Installed (Channel Fallback)
-   :id: SPEC_REL_RETIREINSTALL
-   :status: draft
-   :links: REQ_REL_RETIREINSTALL; SPEC_REL_UPDATECHECK
-
-   **Description:**
-   ``ensureCoreInstalled()`` detects ``enthali.jarvis-core`` and, if absent, installs
-   it — Marketplace first, GitHub ``.vsix`` fallback when the Marketplace is
-   unreachable. The GitHub fallback reuses the release-fetch and install mechanism
-   from SPEC_REL_UPDATECHECK / SPEC_REL_UPDATENOTIFY.
-
-   **Implementation:**
-
-   .. code-block:: typescript
-
-      const CORE_ID = 'enthali.jarvis-core';
-
-      async function ensureCoreInstalled(): Promise<boolean> {
-        // Already present?
-        if (vscode.extensions.getExtension(CORE_ID)) {
-          return true;
-        }
-        // 1) Marketplace install (by extension ID)
-        try {
-          await vscode.commands.executeCommand(
-            'workbench.extensions.installExtension', CORE_ID
-          );
-          return true;
-        } catch { /* fall through to GitHub */ }
-
-        // 2) GitHub Releases .vsix fallback (corporate/private marketplace)
-        try {
-          const release = await fetchLatestRelease();          // reused
-          const asset = release.assets.find(a =>
-            a.name === `jarvis-core-${release.tag_name.replace(/^v/, '')}.vsix`);
-          if (!asset) return false;
-          const tmp = await downloadToTmp(asset.browser_download_url); // reused
-          await vscode.commands.executeCommand(
-            'workbench.extensions.installExtension', vscode.Uri.file(tmp)
-          );
-          return true;
-        } catch {
-          return false;
-        }
-      }
-
-   **Acceptance Criteria:**
-
-   * AC-1: Presence is detected via ``vscode.extensions.getExtension('enthali.jarvis-core')``.
-   * AC-2: If absent, a Marketplace install is attempted with the extension ID.
-   * AC-3: On Marketplace failure, the ``jarvis-core-{version}.vsix`` GitHub asset is
-     downloaded and installed (mechanism reused from SPEC_REL_UPDATENOTIFY).
-   * AC-4: Returns ``true`` if ``jarvis-core`` is present or successfully installed via
-     either channel; ``false`` if both channels fail.
-
-
-.. spec:: Legacy Self-Uninstall and Reload
-   :id: SPEC_REL_RETIREUNINSTALL
-   :status: draft
-   :links: REQ_REL_RETIREUNINSTALL
-
-   **Description:**
-   ``retireSelf()`` uninstalls the legacy ``enthali.jarvis`` extension and prompts a
-   single window reload. Called only after ``ensureCoreInstalled()`` returns ``true``.
-
-   **Implementation:**
-
-   .. code-block:: typescript
-
-      const LEGACY_ID = 'enthali.jarvis';
-
-      async function retireSelf(): Promise<void> {
-        await vscode.commands.executeCommand(
-          'workbench.extensions.uninstallExtension', LEGACY_ID
-        );
-        const reload = await vscode.window.showInformationMessage(
-          'Jarvis has migrated to Jarvis Core. Reload to complete.',
-          'Reload Now'
-        );
-        if (reload === 'Reload Now') {
-          void vscode.commands.executeCommand('workbench.action.reloadWindow');
-        }
-      }
-
-   **Acceptance Criteria:**
-
-   * AC-1: ``enthali.jarvis`` is uninstalled via
-     ``workbench.extensions.uninstallExtension``.
-   * AC-2: A single reload prompt with a **"Reload Now"** button is shown; choosing it
-     reloads the window.
-   * AC-3: ``retireSelf()`` is invoked only when ``jarvis-core`` is confirmed present.
-
-
-.. spec:: Migration Failure Fallback
-   :id: SPEC_REL_RETIREFALLBACK
-   :status: draft
-   :links: REQ_REL_RETIREFALLBACK
-
-   **Description:**
-   When ``ensureCoreInstalled()`` returns ``false`` (both channels failed), the shim
-   does **not** uninstall itself; it shows a manual-install notification and relies on
-   the next activation to retry.
-
-   **Migration orchestration (``migrate()``):**
-
-   .. code-block:: typescript
-
-      export async function migrate(_ctx: vscode.ExtensionContext): Promise<void> {
-        const ok = await ensureCoreInstalled();
-        if (ok) {
-          await retireSelf();              // SPEC_REL_RETIREUNINSTALL
-          return;
-        }
-        // Failure path: keep the shim installed, guide the user, retry next startup.
-        const MKT = 'https://marketplace.visualstudio.com/items?itemName=enthali.jarvis-core';
-        const GH  = 'https://github.com/enthali/jarvis/releases/latest';
-        const pick = await vscode.window.showWarningMessage(
-          'Could not install Jarvis Core automatically. Please install it manually.',
-          'Open Marketplace', 'Open GitHub Releases'
-        );
-        if (pick === 'Open Marketplace') {
-          void vscode.env.openExternal(vscode.Uri.parse(MKT));
-        } else if (pick === 'Open GitHub Releases') {
-          void vscode.env.openExternal(vscode.Uri.parse(GH));
-        }
-        // No uninstall — migration is re-attempted on the next activation.
-      }
-
-   **Acceptance Criteria:**
-
-   * AC-1: If both install channels fail, ``retireSelf()`` is **not** called — the
-     legacy extension remains installed.
-   * AC-2: A notification offers manual-install links to the ``jarvis-core``
-     Marketplace listing and the GitHub Releases page.
-   * AC-3: Because activation re-runs on every startup, the migration is retried until
-     it succeeds.
+   * AC-1: No duplicate ``scripts/check_contract_needs.py`` or repo-local
+     ``test_check_contract_needs*.py`` remains in Jarvis.
+   * AC-2: The gate invocation checks a clean working tree against
+     ``git merge-base development HEAD`` using ``syspilot.needs-check`` with no network
+     call or repository modification.
+   * AC-3: Accepted deltas from the retired script (required ``n/a (<reason>)`` waiver;
+     explicit clean-tree and ``--base`` preconditions) are documented here without
+     duplicating the rule catalog from ``syspilot.needs-check/SKILL.md``.

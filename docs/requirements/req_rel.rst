@@ -5,7 +5,7 @@ Release Requirements
    :id: REQ_REL_SEMVER
    :status: implemented
    :priority: mandatory
-   :links: US_REL_VERSION
+   :implements: US_REL_VERSION
 
    **Description:**
    The Jarvis extension SHALL use Semantic Versioning (MAJOR.MINOR.PATCH).
@@ -21,11 +21,13 @@ Release Requirements
    :id: REQ_REL_DOCSWORKFLOW
    :status: implemented
    :priority: mandatory
-   :links: US_REL_DOCS
+   :implements: US_REL_DOCS
 
    **Description:**
    A GitHub Actions workflow SHALL build the Sphinx documentation and deploy it
-   to GitHub Pages on every push to ``main``.
+   to GitHub Pages on every push to ``main``. Building and deploying SHALL be
+   separate jobs, so that a failed deployment can be repeated without a new
+   build and the deployment never starts in the job that uploaded the artifact.
 
    **Acceptance Criteria:**
 
@@ -33,19 +35,36 @@ Release Requirements
    * AC-2: Trigger is ``push`` to branch ``main``
    * AC-3: Sphinx build errors stop the workflow and surface as a failed check
    * AC-4: Deployed docs are accessible at ``https://enthali.github.io/Jarvis``
+   * AC-5: The workflow has a ``build`` job that builds the documentation and
+     uploads it as the Pages artifact, and a separate ``deploy`` job with
+     ``needs: build`` that deploys that artifact; nothing is deployed when
+     ``build`` fails
+   * AC-6: Only the ``deploy`` job holds ``pages: write`` and ``id-token: write``;
+     the ``build`` job holds ``contents: read`` only
+   * AC-7: Workflow runs share one concurrency group and do not cancel a running
+     deployment, so rapid pushes to ``main`` neither run two deployments at once
+     nor abort one half way
+   * AC-8: The workflow uses the current major version of every action it calls,
+     each of which runs on Node 24, so that the runner reports no Node
+     deprecation warning for it
+   * AC-9: The Release Contract (``docs/Jarvis Contracts/release.md``) requires
+     the ``docs.yml`` run on ``main`` to be watched to completion, next to
+     ``release.yml``, and recorded in the Publication evidence, so that a
+     failed Pages deployment is not overlooked at a release
 
 
 .. req:: Release GitHub Action
    :id: REQ_REL_RELEASEACTION
    :status: implemented
    :priority: mandatory
-   :links: US_REL_RELEASE; REQ_REL_PKGCONTRACT
+   :implements: US_REL_RELEASE
+   :links: REQ_REL_PKGCONTRACT; REQ_REL_CHANNEL; REQ_REL_MKTPUBLISH
 
    **Description:**
    A GitHub Actions workflow SHALL trigger on ``push: tags: v*``, build the
-   extension package, and create a GitHub Release with the ``.vsix`` as an asset.
-   The workflow SHALL produce both ``enthali.jarvis-core`` (marketplace) and the
-   legacy ``enthali.jarvis`` (GitHub Releases only) VSIXs and upload both to the
+   extension packages, and create a GitHub Release with the ``.vsix`` files as
+   assets. The workflow SHALL produce the seven supported extension VSIXs
+   (``enthali.jarvis-core`` and all supported add-ons) and upload them to the
    GitHub Release.
 
    **Acceptance Criteria:**
@@ -54,16 +73,31 @@ Release Requirements
    * AC-2: Trigger is ``push: tags: v*``
    * AC-3: The ``.vsix`` file is attached to the GitHub Release as a downloadable asset
    * AC-4: The GitHub Release name equals the tag name (e.g. ``v0.1.0``)
-   * AC-5: Both ``enthali.jarvis`` (legacy) and ``enthali.jarvis-core`` VSIXs are
-     uploaded to the GitHub Release; ``enthali.jarvis`` is NOT published to the
-     marketplace
+   * AC-5: All seven supported extension VSIXs (``enthali.jarvis-core``, PIM,
+     PIM Outlook COM, Recorder, MCP, Flow, Kanban) are uploaded to the GitHub
+     Release; no legacy ``enthali.jarvis`` VSIX is built, uploaded, or published
+   * AC-6: The workflow SHALL source the GitHub Release body from the matching
+     version and channel entry of ``docs/releasenotes.md`` in the tagged commit
+     (``REQ_REL_CHANNEL`` AC-7) and SHALL NOT generate release notes from GitHub
+     (``generate_release_notes: false``). Missing, empty, ambiguous, or
+     wrong-channel notes SHALL fail the workflow before publication.
+   * AC-7: The workflow SHALL create the GitHub Release as a draft first, verify
+     that the draft's title equals the tag, its body matches the expected
+     committed body, and its pre-release flag matches the tag channel, and only
+     then publish the draft. Any verification mismatch SHALL fail the workflow,
+     leave the draft unpublished, and prevent Marketplace publication
+     (``REQ_REL_MKTPUBLISH``) from running.
+   * AC-8: The Release Contract (``docs/Jarvis Contracts/release.md``) SHALL
+     record the User's check of the exact public GitHub Release title and
+     body before the release tag is pushed.
 
 
 .. req:: Extension Packaging
    :id: REQ_REL_VSCEPKG
-   :status: draft
+   :status: implemented
    :priority: mandatory
-   :links: US_REL_RELEASE; REQ_REL_PKGCONTRACT
+   :implements: US_REL_RELEASE
+   :links: REQ_REL_PKGCONTRACT
 
    **Description:**
    Each code extension package SHALL be bundled with esbuild and packaged as a
@@ -80,7 +114,8 @@ Release Requirements
    * AC-3: ``publisher`` in ``package.json`` is ``enthali``
    * AC-4: The ``.vsix`` SHALL NOT contain any ``../../`` paths
    * AC-5: The ``.vsix`` file size is reasonable (< 5 MB for core)
-   * AC-6: All existing tests pass after the build-system change
+   * AC-6: The test suite does not depend on the bundle step; it runs against the
+     sources, so bundling cannot change its result
    * AC-7: The F5 development host remains unaffected by the bundle step
 
 
@@ -88,7 +123,7 @@ Release Requirements
    :id: REQ_REL_BRANCHNAMING
    :status: implemented
    :priority: mandatory
-   :links: US_REL_GITWORKFLOW
+   :implements: US_REL_GITWORKFLOW
 
    **Description:**
    All feature branches SHALL follow the naming convention `feature/<change-name>`
@@ -104,7 +139,7 @@ Release Requirements
    :id: REQ_REL_AGENTPOLICY
    :status: implemented
    :priority: mandatory
-   :links: US_REL_GITWORKFLOW
+   :implements: US_REL_GITWORKFLOW
 
    **Description:**
    The Release Agent SHALL document and enforce the squash merge strategy so that
@@ -120,7 +155,7 @@ Release Requirements
    :id: REQ_REL_BRANCHRETENTION
    :status: implemented
    :priority: mandatory
-   :links: US_REL_GITWORKFLOW
+   :implements: US_REL_GITWORKFLOW
 
    **Description:**
    Feature branches SHALL be kept locally after merging to `main` but SHALL
@@ -136,7 +171,7 @@ Release Requirements
    :id: REQ_REL_NOHOTFIX
    :status: implemented
    :priority: mandatory
-   :links: US_REL_GITWORKFLOW
+   :implements: US_REL_GITWORKFLOW
 
    **Description:**
    All changes including hotfixes SHALL go through the syspilot Change process.
@@ -152,7 +187,7 @@ Release Requirements
    :id: REQ_REL_SPHINXCOMPAT
    :status: implemented
    :priority: mandatory
-   :links: US_REL_DOCS
+   :implements: US_REL_DOCS
 
    **Description:**
    The Sphinx docs build configuration SHALL use only non-deprecated sphinx-needs API and
@@ -174,7 +209,7 @@ Release Requirements
    :id: REQ_REL_UPDATECHECK
    :status: implemented
    :priority: mandatory
-   :links: US_REL_SELFUPDATE
+   :implements: US_REL_SELFUPDATE
 
    **Description:**
    The extension SHALL query the GitHub Releases API for the latest release of
@@ -196,7 +231,7 @@ Release Requirements
    :id: REQ_REL_UPDATENOTIFY
    :status: implemented
    :priority: mandatory
-   :links: US_REL_SELFUPDATE
+   :implements: US_REL_SELFUPDATE
 
    **Description:**
    When a newer release is detected, the extension SHALL display an information
@@ -214,10 +249,11 @@ Release Requirements
 
 
 .. req:: Selective Download and Install
-   :id: REQ_REL_UPDATEINSTALL
-   :status: implemented
-   :priority: mandatory
-   :links: US_REL_SELFUPDATE
+  :id: REQ_REL_UPDATEINSTALL
+  :status: implemented
+  :priority: mandatory
+  :implements: US_REL_SELFUPDATE
+  :links: REQ_MOD_READINESS
 
    **Description:**
    The "Download & Install" action SHALL identify which ``enthali.jarvis*``
@@ -227,24 +263,23 @@ Release Requirements
 
    **Extension ID → VSIX filename mapping:**
 
-   =============================== ======================================
-   Extension ID                    VSIX filename (``{id}-{ver}.vsix``)
-   =============================== ======================================
-   ``enthali.jarvis``              ``jarvis-{version}.vsix``
-   ``enthali.jarvis-core``         ``jarvis-core-{version}.vsix``
-   ``enthali.jarvis-pim``          ``jarvis-pim-{version}.vsix``
-   ``enthali.jarvis-recorder``     ``jarvis-recorder-{version}.vsix``
-   ``enthali.jarvis-mcp``          ``jarvis-mcp-{version}.vsix``
-   ``enthali.jarvis-flow``         ``jarvis-flow-{version}.vsix``
-   ``enthali.jarvis-kanban``       ``jarvis-kanban-{version}.vsix``
-   ``enthali.jarvis-suite``        ``jarvis-suite-{version}.vsix``
-   ``enthali.jarvis-syspilot``     ``jarvis-syspilot-{version}.vsix``
-   =============================== ======================================
+   ================================== ===========================================
+   Extension ID                       VSIX filename (``{id}-{ver}.vsix``)
+   ================================== ===========================================
+   ``enthali.jarvis-core``            ``jarvis-core-{version}.vsix``
+   ``enthali.jarvis-pim``             ``jarvis-pim-{version}.vsix``
+   ``enthali.jarvis-pim-outlook-com`` ``jarvis-pim-outlook-com-{version}.vsix``
+   ``enthali.jarvis-recorder``        ``jarvis-recorder-{version}.vsix``
+   ``enthali.jarvis-mcp``             ``jarvis-mcp-{version}.vsix``
+   ``enthali.jarvis-flow``            ``jarvis-flow-{version}.vsix``
+   ``enthali.jarvis-kanban``          ``jarvis-kanban-{version}.vsix``
+   ================================== ===========================================
 
    **Acceptance Criteria:**
 
-   * AC-1: All currently installed ``enthali.jarvis*`` extensions are detected;
-     each is matched to its expected VSIX asset via the mapping above
+   * AC-1: Installed supported extensions listed in the mapping above are
+     matched to their expected VSIX assets. An installed extension ID not in
+     the mapping receives no update and is not removed.
    * AC-2: Only the matched assets are downloaded, each to a temporary directory
    * AC-3: Each ``.vsix`` is installed via
      ``workbench.extensions.installExtension`` with a ``vscode.Uri.file`` path
@@ -259,7 +294,7 @@ Release Requirements
    :id: REQ_REL_UPDATECOMMAND
    :status: implemented
    :priority: mandatory
-   :links: US_REL_SELFUPDATE
+   :implements: US_REL_SELFUPDATE
 
    **Description:**
    A command ``Jarvis: Check for Updates`` SHALL trigger the same update-check
@@ -279,7 +314,7 @@ Release Requirements
    :id: REQ_REL_NOTESTARGET
    :status: implemented
    :priority: required
-   :links: US_REL_WHATSNEW
+   :implements: US_REL_WHATSNEW
 
    **Description:**
    Both the automatic trigger (``REQ_REL_NOTESONCE``) and the manual command
@@ -287,13 +322,28 @@ Release Requirements
    installed version. This requirement owns *which* page and *how* it is
    reached, so the two consumers cannot drift apart.
 
-   **Why the URL is constructed rather than resolved:**
-   ``REQ_REL_UPDATECHECK`` obtains ``html_url`` from the GitHub API, because it
-   is asking a question only the API can answer — what the *latest* release is.
-   Here the version is already known locally, so resolving it would add a
-   network call on every activation, a second consumer of the 60 requests/hour
-   the update check already lives within, and a failure mode when offline. The
-   price is that the URL can name a page that does not exist.
+   **Why the release is looked up rather than the URL constructed:**
+   The URL used to be built from the installed version alone, accepting that it
+   could name a page that does not exist. That held while a version had one tag,
+   ``v{version}``. Under ``REQ_REL_CHANNEL`` it is tagged ``v{version}`` or
+   ``v{version}-pre``, and the manifest, which must stay plain ``MAJOR.MINOR.PATCH``,
+   cannot say which. Building ``v{version}`` would send every pre-release user to
+   a page that does not exist — the normal case of that channel, not an edge.
+   The extension therefore asks GitHub which of the two tags exists, just before
+   it opens the page. Two alternatives were rejected: stamping the channel into
+   the manifests in CI, which rewrites checked-in files per channel, adds a second
+   source of truth for the channel and fails silently as the same missing page;
+   and reading VS Code's own pre-release flag from ``packageJSON``, which is
+   undocumented and so not a contract Jarvis can rely on.
+
+   **Why the lookup does not undo the old reasoning:**
+   It runs only when a page is about to be opened — after a version change, or on
+   the manual command — so activation with nothing to open still makes no
+   request (``REQ_REL_NOTESONCE`` AC-4). It costs one or two unauthenticated
+   requests per update, inside the 60 requests/hour the update check already
+   lives within. When the lookup cannot answer, the user lands on the release
+   list, a page that exists and from which the release is one click, instead of
+   a guess that may be missing.
 
    **Why the editor's own browser rather than the system default:**
    The notes are read directly after an update, while the user is working. The
@@ -318,9 +368,11 @@ Release Requirements
    **Acceptance Criteria:**
 
    * AC-1: The target SHALL be
-     ``https://github.com/enthali/jarvis/releases/tag/v{version}``, where
-     ``{version}`` is the installed version of ``enthali.jarvis-core`` as read
-     from ``context.extension.packageJSON.version``
+     ``https://github.com/enthali/jarvis/releases/tag/{tag}``, where ``{tag}`` is
+     ``v{version}`` if a release with that tag exists, otherwise
+     ``v{version}-pre`` if that exists, and ``{version}`` is the installed
+     version of ``enthali.jarvis-core`` as read from
+     ``context.extension.packageJSON.version``
    * AC-2: The target SHALL be opened inside VS Code, in the editor's own
      browser view, via the command ``simpleBrowser.api.open``. Jarvis SHALL NOT
      use ``vscode.env.openExternal`` as the delivery path for the notes
@@ -328,28 +380,36 @@ Release Requirements
      by testing for the command ``workbench.action.browser.open`` — before
      invoking AC-2. If it is not available, Jarvis SHALL NOT invoke AC-2 and
      SHALL take AC-6 instead
-   * AC-4: Jarvis SHALL NOT itself issue any network request to produce or
-     validate the target, and SHALL NOT use an authenticated or rate-limited
-     endpoint. The browser view fetches the page it displays; that is the
-     browser doing its job, not Jarvis validating the target
-   * AC-5: A version that was never released SHALL be allowed to produce a
-     "not found" page in the browser view. This is the accepted consequence of
-     AC-4 and SHALL NOT be worked around by suppressing the open, because
-     Jarvis cannot distinguish "not released" from "not released *yet*" without
-     the network call AC-4 forbids
+   * AC-4: Jarvis SHALL determine ``{tag}`` with at most two unauthenticated
+     ``GET`` requests to
+     ``https://api.github.com/repos/enthali/jarvis/releases/tags/{tag}``, sent
+     with a ``User-Agent`` header and no token, and only when a page is about to
+     be opened. It SHALL use no other endpoint to produce the target. The browser
+     view fetching the page it displays is the browser doing its job, not
+     Jarvis validating the target
+   * AC-5: A version for which neither tag has a release SHALL open the release
+     list ``https://github.com/enthali/jarvis/releases`` rather than a page that
+     does not exist. The open SHALL NOT be suppressed: Jarvis cannot distinguish
+     "not released" from "not released *yet*", and the list is useful in both
    * AC-6: Where the notes cannot be opened in the editor — AC-3 unmet, or the
      open itself failing — the user SHALL be shown a message containing the URL
      and offering to open it externally. Leaving the editor SHALL happen only
      because the user chose that control, never on Jarvis's initiative
      (``US_REL_WHATSNEW`` AC-7 and AC-8). Failure SHALL NOT be swallowed
      silently and SHALL NOT block activation
+   * AC-7: Each lookup request SHALL be bounded in time. A request that fails,
+     times out, or is answered with anything other than ``200`` or ``404`` (a rate
+     limit, an outage) SHALL end the lookup without a further request and take the
+     AC-5 target. Such a failure SHALL NOT suppress the open, SHALL NOT be shown
+     to the user as an error, and SHALL NOT block activation
 
 
 .. req:: Last-Shown Version Marker
    :id: REQ_REL_NOTESMARKER
    :status: implemented
    :priority: required
-   :links: US_REL_WHATSNEW; REQ_REL_NOTESONCE; REQ_CFG_FIXEDPATHS; REQ_CFG_IGNOREPATTERNS
+   :implements: US_REL_WHATSNEW
+   :links: REQ_REL_NOTESONCE; REQ_CFG_FIXEDPATHS; REQ_CFG_IGNOREPATTERNS
 
    **Description:**
    A marker records the version for which release notes have already been
@@ -362,8 +422,6 @@ Release Requirements
    change to resolve — in a project. A marker held once per machine would let
    the first project the user happens to open absorb the announcement for all
    the others, which is where ``US_REL_WHATSNEW`` AC-6 now puts the boundary.
-   ``.jarvis/syspilot-state.json`` already keeps a version marker per workspace
-   for the same kind of reason, and this marker sits beside it.
 
    **Why per-workspace does not mean shared:**
    A marker that is committed suppresses the notes for everyone who pulls it —
@@ -411,7 +469,8 @@ Release Requirements
    :id: REQ_REL_NOTESONCE
    :status: implemented
    :priority: required
-   :links: US_REL_WHATSNEW; REQ_REL_NOTESMARKER; REQ_REL_NOTESTARGET; REQ_REL_NOTESSETTING
+   :implements: US_REL_WHATSNEW
+   :links: REQ_REL_NOTESMARKER; REQ_REL_NOTESTARGET; REQ_REL_NOTESSETTING
 
    **Description:**
    On activation, Jarvis compares the installed version against the marker and
@@ -463,7 +522,8 @@ Release Requirements
    :id: REQ_REL_NOTESCOMMAND
    :status: implemented
    :priority: required
-   :links: US_REL_WHATSNEW; REQ_REL_NOTESTARGET
+   :implements: US_REL_WHATSNEW
+   :links: REQ_REL_NOTESTARGET
 
    **Description:**
    A Command Palette command opens the installed version's release notes on
@@ -488,18 +548,19 @@ Release Requirements
    :id: REQ_REL_NOTESSETTING
    :status: implemented
    :priority: required
-   :links: US_REL_WHATSNEW; REQ_REL_NOTESONCE
+   :implements: US_REL_WHATSNEW
+   :links: REQ_REL_NOTESONCE
 
    **Description:**
    A setting governs whether the release notes open by themselves.
 
    **Why a setting exists at all:**
    Every automatic activation-time behaviour in Jarvis has one —
-   ``jarvis.checkForUpdates``, ``jarvis.hooks.autoInstall``,
-   ``jarvis.gitignore.autoManage``. This is the only one of the four that puts
+   ``jarvis.checkForUpdates`` and ``jarvis.gitignore.autoManage``. This is the
+   only one of the three that puts
    something in front of the user unasked: the others raise a notification, or
    change files quietly. An editor tab that opens by itself is the kind of
-   thing a user wants a switch for. It is also the cheapest of the four to make
+   thing a user wants a switch for. It is also the cheapest of the three to make
    optional, because ``REQ_REL_NOTESCOMMAND`` keeps the capability: switching it
    off removes an interruption, not a feature.
 
@@ -520,9 +581,9 @@ Release Requirements
 
 .. req:: Marketplace Metadata
    :id: REQ_REL_MKTMETA
-   :status: draft
+   :status: implemented
    :priority: mandatory
-   :links: US_REL_MARKETPLACE
+   :implements: US_REL_MARKETPLACE
 
    **Description:**
    The ``packages/core/package.json`` SHALL include all fields required for a
@@ -540,28 +601,116 @@ Release Requirements
 
 .. req:: Automated Marketplace Publish
    :id: REQ_REL_MKTPUBLISH
-   :status: draft
+   :status: implemented
    :priority: mandatory
-   :links: US_REL_MARKETPLACE; REQ_REL_PKGCONTRACT
+   :implements: US_REL_MARKETPLACE
+   :links: REQ_REL_PKGCONTRACT
 
    **Description:**
-   The GitHub Actions release workflow SHALL publish the packaged ``.vsix`` to the
-   VS Code Marketplace after creating the GitHub Release, using the ``VSCE_PAT``
-   secret stored in the repository.
+   The GitHub Actions release workflow SHALL publish the packaged ``.vsix`` of
+   ``enthali.jarvis-core`` and of each supported add-on (PIM, PIM Outlook COM,
+   Recorder, MCP, Flow, Kanban) to the VS Code Marketplace after creating the
+   GitHub Release. The workflow SHALL authenticate to the Marketplace by OIDC
+   Trusted Publishing: the run proves its identity with a short-lived GitHub
+   OIDC token and no Personal Access Token is stored in the repository.
+   Publishing SHALL be repeatable: a version the Marketplace already holds is
+   skipped, and a transient publish failure is retried, so that re-running the
+   workflow after a partial Marketplace failure completes the remaining
+   extensions without a version bump.
 
    **Acceptance Criteria:**
 
-   * AC-1: A ``vsce publish`` step runs after the GitHub Release step in ``release.yml``
-   * AC-2: The step uses the pre-built ``.vsix`` (``--packagePath``) to avoid double-bundling
-   * AC-3: The ``VSCE_PAT`` secret is passed as ``VSCE_PAT`` environment variable
-   * AC-4: The existing GitHub Release step is unchanged
+   * AC-1: One publish step per published extension runs after the GitHub
+     Release step in ``release.yml``; each step publishes through ``vsce publish``
+   * AC-2: Each step uses the pre-built ``.vsix`` (``--packagePath``) to avoid double-bundling
+   * AC-3: Each publish uses ``vsce publish --oidc``; no publish step
+     passes a token, and ``release.yml`` references no ``VSCE_PAT`` secret
+   * AC-4: The GitHub Release step precedes the publish steps and uploads every
+     ``.vsix``, so a Marketplace failure cannot prevent the GitHub Release
+   * AC-5: The workflow grants ``id-token: write``, the permission GitHub requires
+     before it issues an OIDC token to the run, in addition to ``contents: write``
+   * AC-6: ``@vscode/vsce`` is declared as a devDependency at version ``4.1.1`` or
+     newer, because ``--oidc`` does not exist in the 3.x line
+   * AC-7: The workflow uses the current major version of every action it calls
+     (``actions/checkout``, ``actions/setup-node``, ``softprops/action-gh-release``),
+     each of which runs on Node 24, so that the runner reports no Node deprecation
+     warning for it
+   * AC-8: Before publishing an extension the workflow asks the Marketplace which
+     versions it holds; when the version of the ``.vsix`` is listed, the step
+     succeeds without publishing
+   * AC-9: A failed ``vsce publish`` is retried up to three attempts in total with a
+     growing pause; before each retry the Marketplace is asked again, and a version
+     now listed counts as published
+   * AC-10: A failure that persists through all attempts fails its step and the job,
+     and does not stop the publish steps of the other extensions
+   * AC-11: Skip, retry and the channel flag operate together: a retried or
+     resumed publish uses the same ``--pre-release`` or stable channel as the
+     first attempt
+   * AC-12: Re-running the workflow for a tag whose GitHub Release is already
+     public reuses that Release: its assets are not replaced, it is checked for
+     the approved notes and all seven ``.vsix`` assets as uploaded and nonempty, and the Marketplace steps
+     still run
+
+
+.. req:: Release Channels
+   :id: REQ_REL_CHANNEL
+   :status: implemented
+   :priority: required
+   :implements: US_REL_PRERELEASE; US_REL_PRERELEASEOPTIN
+   :links: REQ_REL_RELEASEACTION; REQ_REL_MKTPUBLISH
+
+   **Description:**
+   Every version SHALL be shipped on exactly one of two channels, **release** or
+   **pre-release**, through the one ``release.yml`` workflow. The pushed tag
+   selects the channel: a tag ending in ``-pre`` is a pre-release, any other
+   ``v*`` tag is a release. The channel is a property of the publication, not of
+   the version: manifests carry plain ``X.Y.Z`` on both channels.
+
+   **Why the tag carries the channel and the manifest does not:**
+   The Marketplace tooling rejects a SemVer pre-release suffix in a manifest
+   version, and ``--pre-release`` is a separate flag. A manifest suffix would
+   therefore be wrong on the very channel it is meant for. Versions stay strictly
+   increasing across both channels, so a version is published once, on one
+   channel; promoting a pre-release is a later version, not a re-tag.
+
+   **Why one workflow file serves both channels:**
+   The Marketplace Trusted Publishing policy (``REQ_REL_MKTPUBLISH``) is bound
+   to the workflow file name. A second workflow would need a second policy and a
+   second place for the two to drift apart.
+
+   **Acceptance Criteria:**
+
+   * AC-1: ``release.yml`` remains the only release workflow and keeps its file
+     name and its trigger on ``v*`` tags
+   * AC-2: The version in every ``package.json`` is plain ``MAJOR.MINOR.PATCH``,
+     with no pre-release suffix
+   * AC-3: For a tag ending in ``-pre``, each of the seven Marketplace packages
+     (core, PIM, PIM Outlook COM, Recorder, MCP, Flow, Kanban) is packaged with
+     ``vsce package --pre-release`` and published with
+     ``vsce publish --pre-release``
+   * AC-4: For any other tag, no ``--pre-release`` flag is passed to any ``vsce``
+     command
+   * AC-5: No legacy ``enthali.jarvis`` shim package is built, uploaded, or
+     published on either channel
+   * AC-6: The GitHub Release is marked as a pre-release if and only if the tag
+     ends in ``-pre``. Consequently ``releases/latest``, which
+     ``REQ_REL_UPDATECHECK`` queries, never returns a pre-release, and a user on
+     the GitHub update path is never offered one
+   * AC-7: The Release Contract (``docs/Jarvis Contracts/release.md``) states the
+     tag ``v{version}`` for a release and ``v{version}-pre`` for a pre-release,
+     and requires the heading of a pre-release in ``docs/releasenotes.md`` to
+     carry ``(Pre-Release)``, so that the channel is decided in the Contract
+     before the tag is pushed
+   * AC-8: The user guide explains that Jarvis Core and each installed add-on are
+     switched to pre-release individually, with *Switch to Pre-Release Version*,
+     and switched back with *Switch to Release Version*
 
 
 .. req:: Extension Package Contract
    :id: REQ_REL_PKGCONTRACT
    :status: implemented
    :priority: mandatory
-   :links: US_REL_PKGCONTRACT
+   :implements: US_REL_PKGCONTRACT
 
    **Description:**
    Every publishable Jarvis extension package (core and all add-ons) SHALL follow a
@@ -589,13 +738,17 @@ Release Requirements
    * AC-8: Every publishable extension's ``package.json`` MUST include an ``icon``
      field referencing a 128×128 PNG relative to the package root. The PNG SHALL
      be generated from the single-source SVG via the icon generation script.
+   * AC-9 (``vscode-minimum-1-144`` CR): Every publishable extension's
+     ``package.json`` declares ``engines.vscode`` as ``^1.144.0``, the minimum
+     VS Code version of Jarvis. Core's AHP client needs the Agent Host of that
+     version, and every add-on depends on core, so one minimum holds for all.
 
 
 .. req:: Activity Bar Icon Alignment
    :id: REQ_REL_ICONALIGN
    :status: implemented
    :priority: mandatory
-   :links: US_REL_PKGCONTRACT
+   :implements: US_REL_PKGCONTRACT
 
    **Description:**
    All Jarvis extension icons SHALL be derived from a single source SVG so that the
@@ -614,111 +767,30 @@ Release Requirements
      themes can style the activity bar icon.
 
 
-.. req:: Migration Shim Activation
-   :id: REQ_REL_RETIRESHIM
-   :status: draft
+.. req:: Contract Needs Check Before Integration
+   :id: REQ_REL_NEEDSCHECK
+   :status: implemented
    :priority: mandatory
-   :links: US_REL_RETIRELEGACY
+   :implements: US_REL_GITWORKFLOW
 
    **Description:**
-   The final ``enthali.jarvis`` release SHALL behave as a migration shim. On
-   activation it SHALL NOT register any Jarvis runtime surfaces and SHALL instead
-   run the migration sequence only — guaranteeing that only one active Jarvis
-   instance ever operates on a workspace's ``.jarvis`` data.
+   A single shared check (``syspilot.needs-check``) SHALL compare the Needs a feature
+   branch changed with the branch's Change Contract before integration, so that
+   specification and User validation are demonstrably complete without maintaining a
+   duplicate checker in Jarvis. The authoritative rule definitions live in the shared
+   skill's ``SKILL.md``; Jarvis owns only the gate contract below.
 
    **Acceptance Criteria:**
 
-   * AC-1: On activation the extension registers **no** Jarvis surfaces: no sessions
-     tree view, no heartbeat scheduler, no message-queue processing, no Jarvis
-     commands other than what the migration sequence itself requires.
-   * AC-2: On activation the extension displays an information notification stating
-     that Jarvis has moved to ``enthali.jarvis-core`` and that migration is in progress.
-   * AC-3: The migration sequence (detect → install → uninstall, or fallback) is the
-     only behaviour the shim performs.
-
-
-.. req:: Migration Install with Channel Fallback
-   :id: REQ_REL_RETIREINSTALL
-   :status: draft
-   :priority: mandatory
-   :links: US_REL_RETIRELEGACY; REQ_REL_UPDATEINSTALL
-
-   **Description:**
-   The shim SHALL ensure ``enthali.jarvis-core`` is installed. It SHALL first detect
-   whether ``enthali.jarvis-core`` is already present; if absent, it SHALL install it
-   from the VS Code Marketplace, falling back to a GitHub Releases ``.vsix`` install
-   when the Marketplace is unreachable.
-
-   **Acceptance Criteria:**
-
-   * AC-1: Presence of ``enthali.jarvis-core`` is detected via
-     ``vscode.extensions.getExtension('enthali.jarvis-core')``.
-   * AC-2: If absent, the shim attempts a Marketplace install of
-     ``enthali.jarvis-core`` (e.g. via ``workbench.extensions.installExtension`` with
-     the extension ID).
-   * AC-3: If the Marketplace install fails (e.g. corporate/private marketplace where
-     the public listing is unreachable), the shim falls back to downloading and
-     installing the ``jarvis-core-{version}.vsix`` GitHub Releases asset, reusing the
-     mechanism defined in REQ_REL_UPDATEINSTALL.
-   * AC-4: A successful install via either channel is treated as "``jarvis-core``
-     present" for the purposes of REQ_REL_RETIREUNINSTALL.
-
-
-.. req:: Legacy Self-Uninstall and Reload
-   :id: REQ_REL_RETIREUNINSTALL
-   :status: draft
-   :priority: mandatory
-   :links: US_REL_RETIRELEGACY
-
-   **Description:**
-   Once ``enthali.jarvis-core`` is present, the shim SHALL uninstall the legacy
-   ``enthali.jarvis`` extension and prompt the user to reload the window.
-
-   **Acceptance Criteria:**
-
-   * AC-1: When ``enthali.jarvis-core`` is present (already installed or just
-     installed), the shim triggers uninstall of ``enthali.jarvis`` via
-     ``workbench.extensions.uninstallExtension``.
-   * AC-2: After uninstall is requested, a single reload prompt is shown with a
-     **"Reload Now"** button that reloads the window.
-   * AC-3: No Jarvis surface is ever brought up by the shim before or after uninstall.
-
-
-.. req:: Migration Failure Fallback
-   :id: REQ_REL_RETIREFALLBACK
-   :status: draft
-   :priority: mandatory
-   :links: US_REL_RETIRELEGACY
-
-   **Description:**
-   If neither the Marketplace nor the GitHub install channel succeeds in installing
-   ``enthali.jarvis-core``, the shim SHALL NOT uninstall itself and SHALL guide the
-   user to a manual install, retrying on the next startup.
-
-   **Acceptance Criteria:**
-
-   * AC-1: If both install channels fail, the shim does **not** call uninstall on
-     ``enthali.jarvis`` (the user is never left without a working extension path).
-   * AC-2: A notification is shown with a link to install ``enthali.jarvis-core``
-     manually (Marketplace listing URL, with the GitHub Releases URL as alternative).
-   * AC-3: The migration sequence is re-attempted on the next activation/startup.
-
-
-.. req:: Final Legacy Release Policy
-   :id: REQ_REL_RETIRENORELEASE
-   :status: draft
-   :priority: mandatory
-   :links: US_REL_RETIRELEGACY
-
-   **Description:**
-   The migration shim SHALL be the final ``enthali.jarvis`` release. No further
-   ``enthali.jarvis`` releases are published, and the shim release remains available
-   for download so existing users still land on it and migrate.
-
-   **Acceptance Criteria:**
-
-   * AC-1: No ``enthali.jarvis`` (legacy ID) release is published after the shim
-     release.
-   * AC-2: The shim release remains downloadable from GitHub Releases so existing
-     ``enthali.jarvis`` users continue to receive it via the self-update check
-     (REQ_REL_UPDATECHECK) and are migrated.
+   * AC-1: Before squash integration into ``development``, the check runs against the
+     branch's Change Contract and exits with 0 (exit 1 on rule violations, exit 2 when
+     the check cannot run).
+   * AC-2: The gate evaluates committed branch state only (clean working tree) against the
+     merge base with ``development``, so uncommitted edits cannot pass the gate and
+     unrelated changes on ``development`` after branching are not attributed to the
+     branch.
+   * AC-3: The check is read-only and local: it starts no network access and leaves the
+     caller's checkout untouched.
+   * AC-4: Rules for changed Needs, type-to-status mapping, ``### Impact`` coverage,
+     ``### Verification`` naming, and ``User Validation`` waiver (``n/a (<reason>)`` —
+     bare ``n/a`` is not accepted) are governed by ``syspilot.needs-check/SKILL.md``.

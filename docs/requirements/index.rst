@@ -15,18 +15,16 @@ Requirements describe **what** the system must do.
    req_cfg
    req_aut
    req_msg
+   req_com
+   req_res
    req_pim
    req_olk
    req_rec
    req_actor
    req_mod
-   req_inj
    req_eng
-   req_hook
    req_flow
    req_kan
-   req_spl
-   req_uat
 
 All Requirements
 ----------------

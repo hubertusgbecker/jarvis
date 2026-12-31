@@ -1,4 +1,4 @@
-// Implementation: SPEC_REL_UPDATECHECK, SPEC_REL_UPDATENOTIFY, SPEC_REL_UPDATECOMMAND
+// Implementation: DES_REL_UPDATECHECK, DES_REL_UPDATENOTIFY, DES_REL_UPDATECOMMAND
 // Requirements: REQ_REL_UPDATECHECK, REQ_REL_UPDATENOTIFY, REQ_REL_UPDATEINSTALL, REQ_REL_UPDATECOMMAND
 
 import * as vscode from 'vscode';
@@ -121,17 +121,15 @@ export async function checkForUpdates(
         vscode.env.openExternal(vscode.Uri.parse(release.html_url));
     } else if (action === 'Download & Install') {
         // Selective install: map each installed enthali.jarvis* extension to its
-        // expected VSIX filename in the release (SPEC_REL_UPDATENOTIFY).
+        // expected VSIX filename in the release (DES_REL_UPDATENOTIFY).
         const idToVsix: Record<string, string> = {
-            'enthali.jarvis':          `jarvis-${newVersion}.vsix`,
             'enthali.jarvis-core':     `jarvis-core-${newVersion}.vsix`,
             'enthali.jarvis-pim':      `jarvis-pim-${newVersion}.vsix`,
+            'enthali.jarvis-pim-outlook-com': `jarvis-pim-outlook-com-${newVersion}.vsix`,
             'enthali.jarvis-recorder': `jarvis-recorder-${newVersion}.vsix`,
             'enthali.jarvis-mcp':      `jarvis-mcp-${newVersion}.vsix`,
             'enthali.jarvis-flow':     `jarvis-flow-${newVersion}.vsix`,
             'enthali.jarvis-kanban':   `jarvis-kanban-${newVersion}.vsix`,
-            'enthali.jarvis-suite':    `jarvis-suite-${newVersion}.vsix`,
-            'enthali.jarvis-syspilot': `jarvis-syspilot-${newVersion}.vsix`,
         };
 
         const installedIds = vscode.extensions.all

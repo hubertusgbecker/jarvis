@@ -1,4 +1,4 @@
-// Implementation: SPEC_CFG_PATHRESOLVER
+// Implementation: DES_CFG_PATHRESOLVER
 // Requirements: REQ_CFG_FIXEDPATHS
 
 import * as vscode from 'vscode';
@@ -52,7 +52,39 @@ export function ensureMessagesDir(): string | undefined {
     return dir;
 }
 
-/** Returns <workspaceRoot>/.jarvis/messages/queue.json, or undefined. */
+/** Returns <workspaceRoot>/.jarvis/resources.yaml, or undefined. */
+export function getResourcesPath(): string | undefined {
+    const dir = getJarvisDir();
+    return dir ? path.join(dir, 'resources.yaml') : undefined;
+}
+
+/** Returns <workspaceRoot>/.jarvis/resourcelogs, or undefined. */
+export function getResourceLogsDir(): string | undefined {
+    const dir = getJarvisDir();
+    return dir ? path.join(dir, 'resourcelogs') : undefined;
+}
+
+/** Ensures the resource log directory exists lazily on the first write. */
+export function ensureResourceLogsDir(): string | undefined {
+    const dir = getResourceLogsDir();
+    if (!dir) { return undefined; }
+    fs.mkdirSync(dir, { recursive: true });
+    return dir;
+}
+
+/** Returns <workspaceRoot>/.jarvis/messages/inbox, or undefined. */
+export function getInboxDir(): string | undefined {
+    const dir = getMessagesDir();
+    return dir ? path.join(dir, 'inbox') : undefined;
+}
+
+/** Returns <workspaceRoot>/.jarvis/messages/archive, or undefined. */
+export function getArchiveDir(): string | undefined {
+    const dir = getMessagesDir();
+    return dir ? path.join(dir, 'archive') : undefined;
+}
+
+/** Returns <workspaceRoot>/.jarvis/messages/queue.json (legacy, migration only), or undefined. */
 export function getMessagesPath(): string | undefined {
     const dir = getMessagesDir();
     return dir ? path.join(dir, 'queue.json') : undefined;
@@ -71,14 +103,20 @@ export function getMessageLogPath(): string | undefined {
     return dir ? path.join(dir, 'log.json') : undefined;
 }
 
-/** Returns <workspaceRoot>/.jarvis/messages/autodelivery.json, or undefined. */
+/** Returns <workspaceRoot>/.jarvis/messages/delivery-paused.json, or undefined. */
+export function getDeliveryPausedPath(): string | undefined {
+    const dir = getMessagesDir();
+    return dir ? path.join(dir, 'delivery-paused.json') : undefined;
+}
+
+/** Returns the legacy <workspaceRoot>/.jarvis/messages/autodelivery.json for retirement, or undefined. */
 export function getAutoDeliveryPath(): string | undefined {
     const dir = getMessagesDir();
     return dir ? path.join(dir, 'autodelivery.json') : undefined;
 }
 
 /** (GH #59) Superseded flat paths, read-only, for migration — see
- *  SPEC_CFG_STATEMIGRATION. Exposed so that no consumer reconstructs
+ *  DES_CFG_STATEMIGRATION. Exposed so that no consumer reconstructs
  *  them by hand (REQ_CFG_PATHSINGLESOURCE AC-2). */
 export function getLegacyMessagesPath(): string | undefined {
     const dir = getJarvisDir();
@@ -97,7 +135,7 @@ export function getLegacyAutoDeliveryPath(): string | undefined {
  * Returns the configured Actors folder (`jarvis.actors.folder`, default
  * `.jarvis/actors`), resolved against the workspace root — absolute or
  * workspace-relative — or undefined when no workspace is open or the
- * setting is blank (SPEC_CFG_PATHRESOLVER).
+ * setting is blank (DES_CFG_PATHRESOLVER).
  */
 export function getActorsDir(): string | undefined {
     const root = getWorkspaceRoot();
@@ -137,17 +175,18 @@ export function getReleaseNotesStatePath(): string | undefined {
     return dir ? path.join(dir, 'release-notes.json') : undefined;
 }
 
-// --- WORKSPACE_PATHS (GH #60, SPEC_CFG_PATHRESOLVER) ---
+// --- WORKSPACE_PATHS (GH #60, DES_CFG_PATHRESOLVER) ---
 
 type Durability = 'transient' | 'durable';
 
 export const WORKSPACE_PATHS: ReadonlyArray<{ rel: string; durability: Durability }> = [
     { rel: '.jarvis/logs/',              durability: 'transient' },
     { rel: '.jarvis/messages/',          durability: 'transient' },
+    { rel: '.jarvis/resources.yaml',     durability: 'transient' },
+    { rel: '.jarvis/resourcelogs/',      durability: 'transient' },
     { rel: '.jarvis/state/',             durability: 'transient' },
     { rel: '.jarvis/heartbeat.yaml',     durability: 'transient' },
     { rel: '.jarvis/reminders.yaml',     durability: 'transient' },
-    { rel: '.jarvis/syspilot-state.json', durability: 'transient' },
     { rel: 'jarvis-*',                   durability: 'transient' },
     { rel: '!packages/*/assets/**',      durability: 'transient' },
     { rel: '.jarvis/actors/',            durability: 'durable' },

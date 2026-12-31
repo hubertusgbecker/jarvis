@@ -1,5 +1,5 @@
 /**
- * SPEC_REC_SESSION, SPEC_REC_TRANSCRIPTFILE, SPEC_REC_DISPATCH, SPEC_REC_STATUSBAR (formatElapsed).
+ * DES_REC_SESSION, DES_REC_TRANSCRIPTFILE, DES_REC_DISPATCH, DES_REC_STATUSBAR (formatElapsed).
  */
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import * as fs from 'fs';
@@ -21,7 +21,7 @@ function tmp(): string {
 }
 afterEach(() => { vi.useRealTimers(); for (const d of dirs.splice(0)) { fs.rmSync(d, { recursive: true, force: true }); } });
 
-describe('formatElapsed (SPEC_REC_STATUSBAR)', () => {
+describe('formatElapsed (DES_REC_STATUSBAR)', () => {
     it('MM:SS below one hour, H:MM:SS from one hour', () => {
         expect(formatElapsed(0)).toBe('00:00');
         expect(formatElapsed(59_999)).toBe('00:59');
@@ -33,7 +33,7 @@ describe('formatElapsed (SPEC_REC_STATUSBAR)', () => {
     });
 });
 
-describe('WordCounter (SPEC_REC_SESSION word count)', () => {
+describe('WordCounter (DES_REC_SESSION word count)', () => {
     it('counts runs of non-whitespace across delta boundaries', () => {
         const c = new WordCounter();
         c.add(' Hello wor');
@@ -43,7 +43,7 @@ describe('WordCounter (SPEC_REC_SESSION word count)', () => {
     });
 });
 
-describe('TranscriptFile (SPEC_REC_TRANSCRIPTFILE)', () => {
+describe('TranscriptFile (DES_REC_TRANSCRIPTFILE)', () => {
     it('AC-1: path is <actor folder>/transcripts/YYYY-MM-DD_HHmmss.txt in local time', () => {
         const folder = tmp();
         const at = new Date(2026, 9, 2, 14, 5, 9);
@@ -169,7 +169,7 @@ interface Harness {
     session: RecordingSession; engine: FakeEngine; capture: FakeCapture; folder: string;
     ports: SessionPorts; sent: { to: string; text: string }[]; events: string[];
     marks: string[]; unmarks: string[]; running: boolean[]; warns: string[]; errors: string[]; infos: string[]; logs: string[];
-    files: TranscriptFile[];
+    files: TranscriptFile[]; pending: Array<{ id: string; actorId: string; actorName: string; transcriptPath: string; startedAt: number }>;
 }
 
 function harness(over: Partial<SessionPorts> = {}): Harness {
@@ -177,11 +177,12 @@ function harness(over: Partial<SessionPorts> = {}): Harness {
     const engine = new FakeEngine();
     const capture = new FakeCapture();
     const h: Harness = {
-        engine, capture, folder, sent: [], events: [], marks: [], unmarks: [], running: [], warns: [], errors: [], infos: [], logs: [], files: [],
+        engine, capture, folder, sent: [], events: [], marks: [], unmarks: [], running: [], warns: [], errors: [], infos: [], logs: [], files: [], pending: [],
         session: undefined as never, ports: undefined as never,
     };
     h.ports = {
         isEnabled: () => true,
+        isDeferred: () => false,
         platform: 'win32',
         ensureComponents: async () => { h.events.push('components'); },
         createEngine: () => { h.events.push('engine'); return engine; },
@@ -199,6 +200,11 @@ function harness(over: Partial<SessionPorts> = {}): Harness {
         setRunning: r => h.running.push(r),
         markActor: id => { h.marks.push(id); return () => h.unmarks.push(id); },
         send: (to, text) => { h.events.push('send'); h.sent.push({ to, text }); },
+        addPending: async entry => {
+            const id = `p${h.pending.length + 1}`;
+            h.pending.push({ id, ...entry });
+            return id;
+        },
         log: m => h.logs.push(m),
         now: () => Date.now(),
         ...over,
@@ -206,9 +212,9 @@ function harness(over: Partial<SessionPorts> = {}): Harness {
     h.session = new RecordingSession(h.ports);
     return h;
 }
-const actorOf = (h: Harness): RecordedActor => ({ id: 'a1', name: 'Nora', folder: h.folder });
+const actorOf = (h: Harness): RecordedActor => ({ id: 'a1', name: 'Nora', address: 'Nora@lab', folder: h.folder });
 
-describe('RecordingSession.start (SPEC_REC_SESSION AC-1, AC-2, AC-3)', () => {
+describe('RecordingSession.start (DES_REC_SESSION AC-1, AC-2, AC-3)', () => {
     it('runs the steps in order and ends up running with mark, context key and view data', async () => {
         const h = harness();
         await h.session.start(actorOf(h));
@@ -307,7 +313,7 @@ describe('RecordingSession while running and end (AC-4, AC-5, AC-7, AC-10)', () 
         await h.session.end('user');
         expect(h.capture.stopped).toBe(true);
         expect(h.engine.finished).toBe(true);
-        expect(h.sent).toEqual([{ to: 'Nora', text: `A new meeting transcript is available: ${path0}` }]);
+        expect(h.sent).toEqual([{ to: 'Nora@lab', text: `A new meeting transcript is available: ${path0}` }]);
         expect(h.unmarks).toEqual(['a1']);
         expect(h.running).toEqual([true, false]);
         expect(h.session.state).toBe('idle');
@@ -319,6 +325,46 @@ describe('RecordingSession while running and end (AC-4, AC-5, AC-7, AC-10)', () 
         await h.session.start(actorOf(h));
         await Promise.all([h.session.end('user'), h.session.end('user')]);
         expect(h.sent).toHaveLength(1);
+    });
+
+    it('deferred end persists independent entries and sends nothing across recordings', async () => {
+        const h = harness({ isDeferred: () => true });
+        await h.session.start(actorOf(h));
+        await h.session.end('user');
+        expect(h.session.lastPendingId).toBe('p1');
+
+        await h.session.start({ id: 'a2', name: 'Other', address: 'Other', folder: h.folder });
+        await h.session.end('user');
+
+        expect(h.sent).toEqual([]);
+        expect(h.pending).toHaveLength(2);
+        expect(h.pending.map(entry => entry.actorName)).toEqual(['Nora', 'Other']);
+        expect(h.pending.map(entry => entry.id)).toEqual(['p1', 'p2']);
+        expect(h.session.lastPendingId).toBe('p2');
+    });
+
+    it('evaluates deferred notification when the recording ends, not when it starts', async () => {
+        let deferred = false;
+        const h = harness({ isDeferred: () => deferred });
+        await h.session.start(actorOf(h));
+        deferred = true;
+
+        await h.session.end('user');
+
+        expect(h.sent).toEqual([]);
+        expect(h.pending).toHaveLength(1);
+        expect(h.pending[0]).toMatchObject({ actorName: 'Nora' });
+    });
+
+    it('deferred shutdown never sends and attempts to add the pending entry after close', async () => {
+        const h = harness({ isDeferred: () => true });
+        await h.session.start(actorOf(h));
+
+        await within(h.session.shutdown(), 1000);
+
+        expect(h.sent).toEqual([]);
+        expect(h.pending).toHaveLength(1);
+        expect(h.events.indexOf('close')).toBeLessThan(h.events.indexOf('send') === -1 ? h.events.length : h.events.indexOf('send'));
     });
 
     it('the state is finishing while the engine flushes; elapsed time is frozen then', async () => {
@@ -433,7 +479,7 @@ describe('RecordingSession while running and end (AC-4, AC-5, AC-7, AC-10)', () 
         expect(ticks).toBe(after);
     });
 
-    it('no message is sent for a start that failed (SPEC_REC_DISPATCH AC-3)', async () => {
+    it('no message is sent for a start that failed (DES_REC_DISPATCH AC-3)', async () => {
         const h = harness();
         h.engine.startError = 'x';
         await h.session.start(actorOf(h));
@@ -450,7 +496,7 @@ function within<T>(p: Promise<T>, ms: number): Promise<T> {
     });
 }
 
-describe('QM F-1 / D-56: end and shutdown by state (SPEC_REC_SESSION AC-1, AC-11, AC-13, AC-14)', () => {
+describe('QM F-1 / D-56: end and shutdown by state (DES_REC_SESSION AC-1, AC-11, AC-13, AC-14)', () => {
     it('AC-11: shutdown from finishing with an unresolved finish() leaves the wait once: closed, one message attempted, no 20 s timer', async () => {
         const h = harness();
         h.engine.neverFinish = true;
@@ -601,7 +647,7 @@ describe('QM F-1 / D-56: end and shutdown by state (SPEC_REC_SESSION AC-1, AC-11
     });
 });
 
-describe('QM F-2: failures during the start (SPEC_REC_SESSION AC-12)', () => {
+describe('QM F-2: failures during the start (DES_REC_SESSION AC-12)', () => {
     it('a worker failure during capture.start() ends in idle with the error shown, no file, nothing running', async () => {
         const h = harness();
         h.capture.hold = 'reject';

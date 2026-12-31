@@ -10,11 +10,6 @@
                                                     "type":  "http",
                                                     "overridesBuiltInTool":  true
                                                 },
-                       "jarvis-syspilot-llm-tools":  {
-                                                         "url":  "http://localhost:31413",
-                                                         "type":  "http",
-                                                         "overridesBuiltInTool":  true
-                                                     },
                        "jarvis-devhost-llm-tools":  {
                                                         "url":  "http://localhost:31421",
                                                         "type":  "http",

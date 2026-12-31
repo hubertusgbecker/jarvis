@@ -2,11 +2,16 @@
   "name": "jarvis-recorder",
   "displayName": "Jarvis Recorder",
   "description": "Jarvis Recorder — records a meeting from microphone and speaker output, transcribes it locally and hands the transcript to an Actor (Windows only)",
-  "version": "0.30.0",
+  "version": "0.45.2",
   "publisher": "enthali",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/enthali/Jarvis.git"
+  },
+  "license": "MIT",
   "icon": "resources/jarvis-128.png",
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.144.0"
   },
   "main": "./out/extension.js",
   "extensionDependencies": [
@@ -41,6 +46,16 @@
         "command": "jarvis.showRecording",
         "title": "Jarvis: Show Running Recording",
         "icon": "$(circle-filled)"
+      },
+      {
+        "command": "jarvis.notifyPendingRecording",
+        "title": "Jarvis: Notify Actor",
+        "icon": "$(bell)"
+      },
+      {
+        "command": "jarvis.openTranscriptInRecorder",
+        "title": "Jarvis: Open Transcript in Recorder View",
+        "icon": "$(open-preview)"
       }
     ],
     "menus": {
@@ -52,18 +67,45 @@
         {
           "command": "jarvis.showRecording",
           "when": "false"
+        },
+        {
+          "command": "jarvis.notifyPendingRecording",
+          "when": "config.jarvis.recording.enabled == true || jarvis.recordingPending == true"
+        },
+        {
+          "command": "jarvis.openTranscriptInRecorder",
+          "when": "config.jarvis.recording.enabled == true || jarvis.recordingPending == true"
         }
       ],
       "view/item/context": [
         {
           "command": "jarvis.startRecording",
-          "when": "view == jarvisActors && viewItem == jarvisActor && config.jarvis.recording.enabled == true && jarvis.recordingRunning != true",
+          "when": "view == jarvisActors && viewItem =~ /^jarvisActor(:|$)/ && config.jarvis.recording.enabled == true && jarvis.recordingRunning != true",
           "group": "inline"
         },
         {
           "command": "jarvis.showRecording",
-          "when": "view == jarvisActors && viewItem == jarvisActor && jarvis.recordingRunning == true",
+          "when": "view == jarvisActors && viewItem =~ /^jarvisActor(:|$)/ && jarvis.recordingRunning == true",
           "group": "inline"
+        },
+        {
+          "command": "jarvis.openTranscriptInRecorder",
+          "when": "view == jarvisActors && viewItem == jarvisActorFile:transcript",
+          "group": "open"
+        }
+      ],
+      "explorer/context": [
+        {
+          "command": "jarvis.openTranscriptInRecorder",
+          "when": "resourceExtname == .txt && resourcePath =~ /[\\\\/]transcripts[\\\\/]/i",
+          "group": "navigation"
+        }
+      ],
+      "editor/title": [
+        {
+          "command": "jarvis.openTranscriptInRecorder",
+          "when": "resourceExtname == .txt && resourcePath =~ /[\\\\/]transcripts[\\\\/]/i",
+          "group": "navigation"
         }
       ]
     },
@@ -75,6 +117,11 @@
             "type": "boolean",
             "default": false,
             "description": "Enable the meeting recording feature (Windows only). Offers a start action on the Actors in the ACTORS view."
+          },
+          "jarvis.recording.deferNotification": {
+            "type": "boolean",
+            "default": false,
+            "description": "Defer notifying the Actor after a recording ends. Completed recordings are kept in a pending list until you trigger Notify Actor."
           }
         }
       }

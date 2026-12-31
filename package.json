@@ -2,7 +2,7 @@
   "name": "jarvis",
   "displayName": "Jarvis",
   "description": "Personal assistant for managing projects and events in VS Code",
-  "version": "0.30.0",
+  "version": "0.45.2",
   "publisher": "enthali",
   "workspaces": [
     "packages/*"
@@ -12,7 +12,7 @@
     "url": "https://github.com/enthali/Jarvis.git"
   },
   "engines": {
-    "vscode": "^1.95.0"
+    "vscode": "^1.144.0"
   },
   "categories": [
     "Other"
@@ -22,11 +22,11 @@
     "compile:packages": "npm run compile --workspaces --if-present",
     "build": "npm run compile:packages",
     "watch": "tsc -watch -p packages/core",
-    "lint": "eslint",
+    "lint": "eslint --max-warnings=0",
+    "pretest": "npm run compile:packages",
     "test": "vitest run",
     "package": "cd packages/core && npx vsce package --no-dependencies",
-    "generate-icons": "node scripts/generate-icons.mjs",
-    "new-change": "node scripts/new-change.mjs"
+    "generate-icons": "node scripts/generate-icons.mjs"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
@@ -34,7 +34,7 @@
     "@types/vscode": "^1.85.0",
     "@typescript-eslint/eslint-plugin": "^8.0.0",
     "@typescript-eslint/parser": "^8.0.0",
-    "@vscode/vsce": "^3.0.0",
+    "@vscode/vsce": "^4.1.1",
     "esbuild": "^0.28.1",
     "eslint": "^9.0.0",
     "sharp": "^0.35.2",
@@ -44,8 +44,7 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.29.0",
     "cron-parser": "^5.5.0",
-    "js-yaml": "^4.1.1",
-    "sql.js": "^1.14.1"
+    "js-yaml": "^4.1.1"
   }
 }
 

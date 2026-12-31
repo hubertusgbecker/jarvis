@@ -1,0 +1,77 @@
+{
+  "name": "jarvis-pim-outlook-com",
+  "displayName": "Jarvis PIM Outlook COM",
+  "description": "ALPHA — Classic Outlook COM category, task, and Actor mail providers for Jarvis PIM",
+  "version": "0.45.2",
+  "publisher": "enthali",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/enthali/Jarvis.git"
+  },
+  "license": "MIT",
+  "icon": "resources/jarvis-128.png",
+  "engines": {
+    "vscode": "^1.144.0"
+  },
+  "main": "./out/extension.js",
+  "extensionDependencies": [
+    "enthali.jarvis-pim"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "scripts": {
+    "compile": "tsc -p ./",
+    "bundle": "node build.js",
+    "package": "vsce package --no-dependencies",
+    "vscode:prepublish": "npm run compile && npm run bundle"
+  },
+  "devDependencies": {
+    "@types/node": "^20.0.0",
+    "@types/vscode": "^1.85.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.5.0"
+  },
+  "dependencies": {
+    "jarvis-pim": "*"
+  },
+  "contributes": {
+    "configuration": [
+      {
+        "title": "Connection",
+        "properties": {
+          "jarvis.outlook.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable Outlook Classic COM integration on Windows, including Actor mail indicators. When disabled, no Outlook COM calls are made."
+          }
+        }
+      },
+      {
+        "title": "Features",
+        "properties": {
+          "jarvis.outlook.categories.enabled": {
+            "type": "boolean",
+            "default": false,
+            "description": "Enable the Outlook Categories integration (category provider and Categories view). Only effective when jarvis.outlook.enabled is true."
+          },
+          "jarvis.outlook.tasks.enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "Enable the Outlook Tasks integration. Only effective when jarvis.outlook.enabled is true."
+          },
+          "jarvis.outlook.scope.useFolders": {
+            "type": "boolean",
+            "default": true,
+            "description": "Recognise the mail of an Actor by the mail folder with the Actor's name directly under the Inbox. At least one of useFolders and useCategories must be on; if both are off, folders are used. Only effective when jarvis.outlook.enabled is true."
+          },
+          "jarvis.outlook.scope.useCategories": {
+            "type": "boolean",
+            "default": false,
+            "description": "Recognise the mail of an Actor by the Outlook category '* <Actor name>' on mail anywhere below the Inbox, and sort existing mail in the background. Jarvis creates and changes only these categories. When both are on, the category wins over the folder. Turning it off removes nothing. Only effective when jarvis.outlook.enabled is true."
+          }
+        }
+      }
+    ]
+  }
+}

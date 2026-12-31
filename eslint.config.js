@@ -7,7 +7,7 @@ const tsPlugin = require('@typescript-eslint/eslint-plugin');
 /** @type {import('eslint').Linter.Config[]} */
 module.exports = [
     {
-        ignores: ['.venv/**'],
+        ignores: ['.venv/**', 'packages/*/out/**'],
     },
     {
         files: ['packages/*/src/**/*.ts', 'src/**/*.ts'],
@@ -23,6 +23,15 @@ module.exports = [
             // To be tightened back to 'error' once all violations are fixed (see CR eslint-cleanup-unused-vars).
             '@typescript-eslint/no-unused-vars': 'warn',
             '@typescript-eslint/no-explicit-any': 'warn',
+        },
+    },
+    {
+        // DES_COM_CLIENTMODULE: the Jarvis AHP Client must not depend on the VS Code API.
+        files: ['packages/core/src/engine/ahp/**/*.ts'],
+        rules: {
+            'no-restricted-imports': ['error', {
+                paths: [{ name: 'vscode', message: 'The AHP client module imports nothing from vscode (DES_COM_CLIENTMODULE).' }],
+            }],
         },
     },
 ];

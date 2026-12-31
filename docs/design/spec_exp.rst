@@ -1,10 +1,11 @@
 Explorer Design Specifications
 ===============================
 
-.. spec:: Extension Manifest & Activation
-   :id: SPEC_EXP_EXTENSION
-   :status: approved
-   :links: REQ_EXP_ACTIVITYBAR, REQ_EXP_TREEVIEW, REQ_CFG_FOLDERPATHS, REQ_CFG_TOGGLES, SPEC_ACTOR_TREE, SPEC_ACTOR_SCANNER
+.. design:: Extension Manifest & Activation
+   :id: DES_EXP_EXTENSION
+   :status: implemented
+   :details: REQ_EXP_ACTIVITYBAR; REQ_EXP_TREEVIEW; REQ_CFG_FOLDERPATHS; REQ_CFG_TOGGLES
+   :links: DES_ACTOR_TREE; DES_ACTOR_SCANNER
 
    **Description:**
    The core extension contributes the Jarvis activity-bar container and its
@@ -14,7 +15,7 @@ Explorer Design Specifications
 
    * ``activationEvents``: ``onStartupFinished``, ``onView:jarvisActors``,
      ``onView:jarvisMessages``, ``onView:jarvisReminders``,
-     ``onView:jarvisHeartbeat``.
+     ``onView:jarvisHeartbeat``, ``onView:jarvisResources``.
    * ``contributes.viewsContainers.activitybar``: ``jarvis-explorer``, title
      ``Jarvis``, icon ``resources/jarvis.svg``.
    * ``contributes.views.jarvis-explorer`` (in this order):
@@ -28,28 +29,31 @@ Explorer Design Specifications
           { "id": "jarvisReminders", "name": "Reminders",
             "when": "config.jarvis.messages.enabled == true && config.jarvis.reminders.enabled == true" },
           { "id": "jarvisHeartbeat", "name": "Heartbeat",
-            "when": "config.jarvis.heartbeat.enabled == true" }
+            "when": "config.jarvis.heartbeat.enabled == true" },
+          { "id": "jarvisResources", "name": "Resources",
+            "when": "config.jarvis.resources.enabled == true" }
         ]
 
      The PIM add-on contributes ``jarvisCategories`` to the same container
-     (``SPEC_PIM_CATVIEW``). The ACTORS view has no ``when`` clause and no
+     (``DES_PIM_CATVIEW``). The ACTORS view has no ``when`` clause and no
      feature toggle (``REQ_CFG_TOGGLES``).
 
    **Activation:** the boot order is specified once, in
-   ``SPEC_DEV_ACTIVATION``.
+   ``DES_DEV_ACTIVATION``.
 
    **Acceptance Criteria:**
 
-   * AC-1: The four core views and their ``when`` clauses are exactly those
+   * AC-1: The five core views and their ``when`` clauses are exactly those
      above; no ``jarvisEntities``, ``jarvisProjects``, ``jarvisEvents`` or
      ``jarvisSessions`` view is contributed.
    * AC-2: No setting is written at activation.
 
 
-.. spec:: Collapse All Title-Bar Button (All Tree Views)
-   :id: SPEC_EXP_COLLAPSEALL
+.. design:: Collapse All Title-Bar Button (All Tree Views)
+   :id: DES_EXP_COLLAPSEALL
    :status: approved
-   :links: REQ_EXP_TREEVIEW; SPEC_ACTOR_TREE
+   :details: REQ_EXP_TREEVIEW
+   :links: DES_ACTOR_TREE
 
    **Description:**
    Every ``vscode.window.createTreeView()`` call passes
@@ -82,100 +86,89 @@ Explorer Design Specifications
    * AC-2: A tree view added later also sets ``showCollapseAll: true``.
 
 
-.. spec:: Open Heartbeat Job Command
-   :id: SPEC_EXP_HEARTBEAT_OPENFILE
-   :status: approved
-   :links: REQ_EXP_HEARTBEAT_OPENFILE; SPEC_EXP_EXTENSION; SPEC_CFG_PATHRESOLVER
+.. design:: Tree View Manual Refresh Buttons and Invariant Guard
+   :id: DES_EXP_TREEREFRESH
+   :status: implemented
+   :details: REQ_EXP_TREEREFRESH
+   :links: DES_EXP_COLLAPSEALL; DES_ACTOR_TREE; DES_AUT_HEARTBEATPROVIDER; DES_PIM_CATVIEW; DES_MSG_REMINDERSVIEW
 
    **Description:**
-   Register ``jarvis.openHeartbeatJob`` in ``extension.ts``. Set as
-   ``TreeItem.command`` on every ``JobNode`` in ``HeartbeatTreeProvider``.
-   Opens ``heartbeat.yaml`` and reveals the line where the job is defined.
-   The path comes from the central resolver, the same one the scheduler
-   reads (``SPEC_CFG_PATHRESOLVER``).
+   Mirrors ``DES_EXP_COLLAPSEALL`` as the single cross-package convention for
+   manual refresh buttons in Jarvis tree views.
 
-   **Handler:**
+   .. list-table::
+      :header-rows: 1
+      :widths: 20 26 24 30
 
-   .. code-block:: typescript
+      * - View ID
+        - Refresh command
+        - Package
+        - Status / note
+      * - ``jarvisActors``
+        - ``jarvis.rescan``
+        - ``packages/core``
+        - ``view/title`` ``navigation@2`` (present)
+      * - ``jarvisHeartbeat``
+        - ``jarvis.refreshHeartbeat``
+        - ``packages/core``
+        - ``view/title`` ``navigation@1`` (present)
+      * - ``jarvisCategories``
+        - ``jarvis.refreshCategories``
+        - ``packages/pim``
+        - Add ``view/title`` entry (``when: "view == jarvisCategories"``, ``group: "navigation"``)
+      * - ``jarvisTasks``
+        - ``jarvis.refreshTasks``
+        - ``packages/pim``
+        - ``view/title`` entry active (view declared by K157, ``when: "jarvis.pim.hasTaskProviders"``)
+      * - ``jarvisReminders``
+        - *(none)*
+        - ``packages/core``
+        - Live-updated via ``AhpAutomationsPort.onChanged``; no manual refresh command required
 
-      vscode.commands.registerCommand(
-        'jarvis.openHeartbeatJob',
-        async (node: JobNode) => {
-          const configPath = configPaths.getHeartbeatPath();
-          if (!configPath) {
-            vscode.window.showWarningMessage('Jarvis: Cannot open heartbeat config: no workspace open.');
-            return;
-          }
-          const uri = vscode.Uri.file(configPath);
-          let lineIndex = 0;
-          try {
-            const doc = await vscode.workspace.openTextDocument(uri);
-            const target = `name: ${node.job.name}`;
-            for (let i = 0; i < doc.lineCount; i++) {
-              if (doc.lineAt(i).text.includes(target)) {
-                lineIndex = i;
-                break;
-              }
-            }
-            const range = new vscode.Range(lineIndex, 0, lineIndex, 0);
-            const editor = await vscode.window.showTextDocument(doc);
-            editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-            editor.selection = new vscode.Selection(range.start, range.start);
-          } catch {
-            vscode.window.showWarningMessage(`Jarvis: Cannot open heartbeat config: ${configPath}`);
-          }
-        }
-      );
+   **Invariant test** (``src/tests/refresh-command-menu-invariant.test.ts``):
+   Reads every package manifest (``package.json`` and ``packages/*/package.json``)
+   and asserts that every contributed command whose name matches ``/\.refresh/i``
+   (or ``refresh*``) and has a ``commandPalette`` entry with ``when === "false"``
+   also appears in ``contributes.menus["view/title"]`` or
+   ``contributes.menus["editor/title"]`` of the same manifest.
 
-   **HeartbeatTreeProvider change:**
+   **Acceptance Criteria:**
 
-   In ``getTreeItem``, for ``JobNode``, set ``item.command``:
-
-   .. code-block:: typescript
-
-      item.command = {
-        command: 'jarvis.openHeartbeatJob',
-        title: 'Open in heartbeat.yaml',
-        arguments: [element]
-      };
-
-   **Registration in package.json:**
-
-   * ``contributes.commands``:
-
-     .. code-block:: json
-
-        {
-          "command": "jarvis.openHeartbeatJob",
-          "title": "Jarvis: Open Heartbeat Job"
-        }
-
-   * ``contributes.menus.commandPalette``: hide from Command Palette:
-
-     .. code-block:: json
-
-        { "command": "jarvis.openHeartbeatJob", "when": "false" }
-
-   **Design notes:**
-
-   * ``TreeItem.command`` fires on single-click — no inline button needed
-   * Line search uses ``includes()`` — matches both ``name: JobName`` and
-     ``  - name: JobName`` (any indentation level)
-   * Falls back to ``lineIndex = 0`` if no match is found (fail-open)
-   * Disposable pushed to ``context.subscriptions``
+   * AC-1: ``packages/pim/package.json`` declares ``view/title`` entries for
+     ``jarvis.refreshCategories`` (``view == jarvisCategories``) and
+     ``jarvis.refreshTasks`` (``view == jarvisTasks``), both in group
+     ``navigation``.
+   * AC-2: The invariant test scans all workspace manifests and fails if any
+     hidden ``refresh*`` command lacks a ``view/title`` or ``editor/title``
+     menu entry.
 
 
-.. spec:: Open Message File Command
-   :id: SPEC_EXP_MESSAGE_OPENFILE
-   :status: approved
-   :links: REQ_EXP_MESSAGE_OPENFILE; SPEC_EXP_EXTENSION; SPEC_CFG_PATHRESOLVER
+.. design:: Open Actor Chat on Heartbeat Click
+   :id: DES_EXP_HEARTBEAT_OPENFILE
+   :status: implemented
+   :details: REQ_EXP_HEARTBEAT_OPENFILE
+   :links: DES_EXP_EXTENSION; DES_COM_AUTOMATIONS
+
+   **Description:**
+   ``HeartbeatJobNode`` in ``HeartbeatTreeProvider`` (and heartbeat items in
+   ``ActorTreeProvider``) set ``item.command`` to ``jarvis.openMessageActorChat``
+   with ``[{ destination: entry.actor }]`` so clicking a Heartbeat focuses the
+   target Actor's chat. The legacy ``jarvis.openHeartbeatJob`` command is
+   retired.
+
+
+.. design:: Open Message File Command
+   :id: DES_EXP_MESSAGE_OPENFILE
+   :status: implemented
+   :details: REQ_EXP_MESSAGE_OPENFILE
+   :links: DES_EXP_EXTENSION; DES_CFG_PATHRESOLVER; DES_MSG_QUEUESTORE
 
    **Description:**
    Register ``jarvis.openMessageFile`` in ``extension.ts``. Set as
    ``TreeItem.command`` on every ``MessageLeafNode`` in ``MessageTreeProvider``.
-   Opens the messages JSON file and reveals the position of the message at the
-   node's queue index. The path comes from ``resolveMessagesPath()``, the same
-   accessor the queue store writes through (``SPEC_CFG_PATHRESOLVER``).
+   Opens the individual message file ``<messagesDir>/inbox/<node.id>`` directly
+   in the standard editor. The messages directory comes from
+   ``resolveMessagesPath()`` (``DES_CFG_PATHRESOLVER``).
 
    **Handler:**
 
@@ -184,28 +177,17 @@ Explorer Design Specifications
       vscode.commands.registerCommand(
         'jarvis.openMessageFile',
         async (node: MessageLeafNode) => {
-          const messagesPath = resolveMessagesPath();
-          const uri = vscode.Uri.file(messagesPath);
-          let lineIndex = 0;
+          const messagesDir = resolveMessagesPath();
+          if (!messagesDir) {
+            vscode.window.showWarningMessage('Jarvis: No workspace open (cannot resolve messages path).');
+            return;
+          }
+          const filePath = path.join(messagesDir, 'inbox', node.id);
           try {
-            const doc = await vscode.workspace.openTextDocument(uri);
-            // Find the Nth "text": occurrence (0-based index = node.index)
-            let count = -1;
-            for (let i = 0; i < doc.lineCount; i++) {
-              if (doc.lineAt(i).text.trimStart().startsWith('"text":')) {
-                count++;
-                if (count === node.index) {
-                  lineIndex = i;
-                  break;
-                }
-              }
-            }
-            const range = new vscode.Range(lineIndex, 0, lineIndex, 0);
-            const editor = await vscode.window.showTextDocument(doc);
-            editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-            editor.selection = new vscode.Selection(range.start, range.start);
+            const doc = await vscode.workspace.openTextDocument(vscode.Uri.file(filePath));
+            await vscode.window.showTextDocument(doc);
           } catch {
-            vscode.window.showWarningMessage(`Jarvis: Cannot open messages file: ${messagesPath}`);
+            vscode.window.showWarningMessage(`Jarvis: Cannot open message file: ${filePath}`);
           }
         }
       );
@@ -251,92 +233,78 @@ Explorer Design Specifications
    * Disposable pushed to ``context.subscriptions``
 
 
-.. spec:: Open Reminder File Command
-   :id: SPEC_EXP_REMINDER_OPENFILE
-   :status: draft
-   :links: REQ_EXP_REMINDER_OPENFILE; SPEC_MSG_REMINDERSVIEW; SPEC_MSG_REMINDERSTORE; REQ_CFG_PATHSINGLESOURCE
+.. design:: Open Actor Chat on Reminder Click
+   :id: DES_EXP_REMINDER_OPENFILE
+   :status: implemented
+   :details: REQ_EXP_REMINDER_OPENFILE
+   :links: DES_MSG_REMINDERSVIEW; DES_COM_AUTOMATIONS
 
    **Description:**
-   Register ``jarvis.openReminderFile`` in ``extension.ts``. Set as
-   ``TreeItem.command`` on every ``ReminderNode`` in ``RemindersTreeProvider``.
-   Opens ``reminders.yaml`` and reveals the line with the matching reminder id.
+   ``ReminderNode`` in ``RemindersTreeProvider`` (and reminder items in
+   ``ActorTreeProvider``) set ``item.command`` to ``jarvis.openMessageActorChat``
+   with ``[{ destination: entry.actor }]`` so clicking a reminder focuses the
+   target Actor's chat. The legacy ``jarvis.openReminderFile`` command is
+   retired.
 
-   The handler resolves the path through ``configPaths.getRemindersPath()`` —
-   the same accessor the reminder store writes through
-   (``SPEC_MSG_REMINDERSTORE``). It previously derived the path from the queue
-   path, contradicting the element it links; the two agreed only while the
-   layout was flat, and ``REQ_CFG_MSGDIR`` ends that. Opening a file by a
-   different route from the one that writes it is the defect, independent of
-   whether the two routes currently happen to agree.
 
-   **Handler:**
+.. design:: Next Trigger Time Label Helper
+   :id: DES_UI_NEXTTRIGGER
+   :status: implemented
+   :details: REQ_AUT_HEARTBEATVIEW; REQ_MSG_REMINDERS_VIEW
+   :links: DES_AUT_HEARTBEATPROVIDER; DES_MSG_REMINDERSVIEW
 
-   .. code-block:: typescript
-
-      vscode.commands.registerCommand(
-        'jarvis.openReminderFile',
-        async (node: ReminderNode) => {
-          const remindersPath = configPaths.getRemindersPath();
-          if (!remindersPath || !fs.existsSync(remindersPath)) {
-            vscode.window.showWarningMessage(
-              `Jarvis: Cannot open reminders file: ${remindersPath ?? '(no workspace)'}`
-            );
-            return;
-          }
-          const uri = vscode.Uri.file(remindersPath);
-          let lineIndex = 0;
-          try {
-            const doc = await vscode.workspace.openTextDocument(uri);
-            const target = `id: ${node.reminder.id}`;
-            for (let i = 0; i < doc.lineCount; i++) {
-              if (doc.lineAt(i).text.includes(target)) {
-                lineIndex = i;
-                break;
-              }
-            }
-            const range = new vscode.Range(lineIndex, 0, lineIndex, 0);
-            const editor = await vscode.window.showTextDocument(doc);
-            editor.revealRange(range, vscode.TextEditorRevealType.InCenterIfOutsideViewport);
-            editor.selection = new vscode.Selection(range.start, range.start);
-          } catch {
-            vscode.window.showWarningMessage(`Jarvis: Cannot open reminders file: ${remindersPath}`);
-          }
-        }
-      );
-
-   **RemindersTreeProvider change:**
-
-   In ``getTreeItem``, set ``item.command``:
+   **Description:**
+   ``packages/core/src/apps/session/nextTriggerLabel.ts`` exports two pure
+   functions that both tree providers share, so that they format a time in one way.
+   Only the label and tooltip change; scheduling, ``contextValue``, icons, commands
+   and descriptions other than the heartbeat next-run part stay as they are. The
+   Actor ``Automations`` node of ``ActorTreeProvider`` is not changed.
 
    .. code-block:: typescript
 
-      item.command = {
-        command: 'jarvis.openReminderFile',
-        title: 'Open in reminders file',
-        arguments: [element]
-      };
+      // '' when iso is missing or not a valid date
+      export function nextTriggerPrefix(iso: string | undefined, now?: Date): string;
+      // full local timestamp with seconds and UTC offset, for tooltips; iso itself when invalid
+      export function formatFullTimestamp(iso: string): string;
 
-   **Registration in package.json:**
+   **Rules:**
 
-   * ``contributes.commands``:
+   * ``nextTriggerPrefix`` compares the local calendar day of ``iso`` with that of
+     ``now`` (default ``new Date()``). Same day: ``HH:MM`` (``toLocaleTimeString``
+     with 2-digit hour and minute); otherwise ``<weekday short> <day numeric>
+     <month short> HH:MM`` (``toLocaleDateString`` with those options plus the time).
+     It returns the prefix followed by the separator "space, U+00B7, space", or ``''`` when
+     ``iso`` is empty, undefined or not a finite date.
+   * A past time of the same day is shown as such (``HH:MM``); a past time of an
+     earlier day carries the date. No "overdue" word is added to the label.
+   * ``formatFullTimestamp`` prints ``YYYY-MM-DD HH:MM:SS`` in local time and the
+     offset as ``UTC+HH:MM`` (``UTC+00:00`` for UTC).
 
-     .. code-block:: json
+   **Heartbeat** (``heartbeatTreeProvider.ts``): label = ``prefix + heartbeatName(entry)``
+   where ``prefix = nextTriggerPrefix(entry.nextRunAt ?? entry.runAt)`` while the entry
+   is enabled, and ``''`` while paused. The description keeps ``<actor> · <schedule>``
+   and ``⏸ paused``, and drops the trailing next-run time (it moved to the label).
+   Tooltip: ``<name>``, ``Actor: <actor>``, ``Schedule: <cron or interval>``,
+   ``Next run: <formatFullTimestamp>`` or ``Paused``.
 
-        {
-          "command": "jarvis.openReminderFile",
-          "title": "Jarvis: Open Reminder File"
-        }
+   **Reminder** (``remindersTreeProvider.ts``): label =
+   ``nextTriggerPrefix(deliverAt) + truncate(text, 60) + ' — ' + session``; the
+   description stays the countdown. Tooltip: full text, ``Actor: <session>``,
+   ``Delivery: <formatFullTimestamp>``.
 
-   * ``contributes.menus.commandPalette``: hide from Command Palette:
+   **Acceptance Criteria:**
 
-     .. code-block:: json
+   * AC-1: For a time at 09:05 of the same local day ``nextTriggerPrefix`` returns
+     ``09:05`` and the separator (locale time format); for a time on another day it returns the short
+     weekday, day, short month and time before the separator.
+   * AC-2: ``nextTriggerPrefix(undefined)``, ``('')`` and ``('not a date')`` return
+     ``''`` and the labels then equal the former labels.
+   * AC-3: Around local midnight (23:59 today and 00:01 tomorrow) the prefix changes
+     from time-only to dated.
+   * AC-4: A paused Heartbeat has no prefix and its description ends in
+     ``⏸ paused``; an active one has the prefix and a description without a time.
+   * AC-5: A reminder text of 100 characters is truncated to 60 (57 plus ``...``)
+     before the prefix is added; the tooltip holds the full text.
+   * AC-6: ``formatFullTimestamp`` shows seconds and the UTC offset; an invalid
+     input is returned unchanged.
 
-        { "command": "jarvis.openReminderFile", "when": "false" }
-
-   **Design notes:**
-
-   * ``TreeItem.command`` fires on single-click, consistent with messages
-     and heartbeat nodes
-   * Line match uses substring contains of ``id: <uuid>`` — fails open to
-     line 0 if the id is not found
-   * Disposable pushed to ``context.subscriptions``
