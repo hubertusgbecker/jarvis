@@ -69,21 +69,39 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 
 ### Impact
 
-Impact query: to be recorded by Architect (start: `actorAgent.ts` restore and
-create lines; direction: both; depth: 2)
+Impact query: the project's `syspilot.impact-python` script is not installed in
+this checkout or the user skill folders, so the query was a manual trace: `grep`
+for `Read it and the files it links`, `linked graph`, `Your context memory is`,
+and `actorAgent` over `docs/` and `packages/`, from `actorAgent.ts` lines 155
+(line 2) and `restoreLines` (create and restore). Direction: both; depth: 2.
+The script's Need-ID output is therefore open and must be re-run by Quality.
 
 | Artifact or Need | Disposition | Rationale | Commit |
 |---|---|---|---|
+| `REQ_ACTOR_WHOAMI` AC-3 (`docs/requirements/req_actor.rst`) | Changed | Quotes line 2 verbatim; now names direct references and on-demand deeper links. | Architecture commit |
+| `DES_ACTOR_WHOAMI` step 5 file content (`docs/design/spec_actor.rst`) | Changed | Same line 2 quote; must match the code. | Architecture commit |
+| `DES_ACTOR_SKILLS` bundled memory bullets (`docs/design/spec_actor.rst`) | Changed | Memory-first bullet names direct references; reachability and write-boundary bullets kept verbatim. | Architecture commit |
+| `DES_MOD_ACTORRULES` AC-7 size cap (`<= 5,000` bytes) | Checked, unchanged | Kernel+memory+authoring is 4,674 bytes today; the two text changes add roughly 80 bytes, staying under the cap. Developer re-measures. | Architecture commit |
+| `DES_ACTOR_MEMORYLEARNING` / `REQ_ACTOR_MEMORYLEARNING` | Unchanged | Bullets appended after Actor-Skills; their text is not touched. | — |
+| `packages/core/src/engine/actors/actorAgent.ts` (`ensureActorAgent`, `restoreLines`) | Unchanged logic, Developer changes line-2 string at line 155 | `restoreLines` already replaces a line starting with `Your context memory is ` (idempotent, no duplicate), so existing Actors update without new code paths. | Implementation |
+| `packages/core/assets/instructions/jarvis-actor.memory.instructions.md` | Changed by Developer | Direct artifact outside script reach; its memory bullet at line 6 is the bundled copy of the spec text. | Implementation |
+| `actorAgent.test.ts` | Missing; Developer creates | Oracle (1) names it, but no `actorAgent` test file exists under `packages/core`. | Implementation |
+| `docs/userdocs/doc_core.rst`, `docs/user guides/`, `packages/core/README.md` | Checked, unchanged | Contain no quote of line 2 or the "linked graph" wording (grep). Technical Writer re-checks. | — |
+| `docs/changes/v0.30.0/*`, `v0.45.2/*` change records | Unchanged | Historical change records; not rewritten. | — |
+| `enthali/jarvis#70` (Syspilot-specific install path) | Out of scope | User excluded it in the Intent. | — |
 
 ### Architecture Decision Records (ADR)
 
 | Decision | Rationale | Commit |
 |---|---|---|
+| Line 2 becomes "Read it and the files it references directly if you did not do that already or after a compaction; open deeper links only when needed." | Bounds the automatic start and post-compaction read to `context.md` plus direct references (User approach A); deeper links stay on demand. | Architecture commit |
+| Bundled memory bullet: "check `context.md` and the files it references directly before other project sources; open deeper links only when needed." | Must state the same bound as line 2 (Oracle 2); the reachability bullet stays, so no node becomes unreachable. | Architecture commit |
 
 ### Design Decision Records (DDR)
 
 | Decision | Rationale | Commit |
 |---|---|---|
+| Existing Actors update by the existing `restoreLines` prefix rule, with no migration step. | `restoreLines` replaces any line starting with `Your context memory is ` and writes only when the result differs, so repeated Setup keeps exactly one line 2. | Architecture commit |
 
 ### Design Review
 
