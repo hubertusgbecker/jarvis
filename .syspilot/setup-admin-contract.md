@@ -170,6 +170,8 @@ Comparison against pinned v0.14.0 shows the existing role-card differences are p
 
 On 2026-12-31 the User requested a proposed integration of the v0.15.0 Release Contract with the Jarvis-specific rules. A temporary draft combines the upstream squash-merge and authorization sequence with the existing tag forms, public notes, preflight commands and workflow evidence. It proposes retries on the same tag only for transient partial Marketplace failures, with a new version when remediation requires a change; this interpretation is pending review. The draft is not installed or approved, and the complete dry run and Setup Plan are still outstanding.
 
+On 2026-12-31 the User selected all six profile Contracts for the plan. This selection does not authorize installation.
+
 ### Project Installation
 
 ### Actors, Crew & Resources
