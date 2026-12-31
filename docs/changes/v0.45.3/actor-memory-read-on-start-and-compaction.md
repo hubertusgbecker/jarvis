@@ -3,7 +3,7 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Architect@Crew1<br>
+**Current responsibility:** Quality@Crew1<br>
 **Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
@@ -19,6 +19,7 @@
 | 2026-12-31 | Project Manager | Architect@Crew1 | Architecture & Specification starts. Scope: direct references only, line 2 wording, aligned workspace memory instruction, idempotent update of existing Actors. |
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ b5ea9cd`: impact script run with python3.12 against Crew1 Needs data (strict HTML build, 620 Needs); 151 reported IDs recorded with dispositions in `### Impact`. Quality re-checks the Goal. |
 | 2026-12-31 | Quality@Crew1 | Architect@Crew1 | Architecture & Specification `reopened`: the Oracle's impact script (`syspilot.impact-python`, from the Syspilot 0.15 copy under `/tmp/syspilot-0.15`) reports 153 IDs for the five seed Needs; `### Impact` dispositions only about five. Re-run the script, record a disposition for every reported ID, then hand back. Spec and line-2 text otherwise verified. |
+| 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 676f0f1`: impact script run with python3.12 on the five seed Needs (`REQ_ACTOR_WHOAMI`, `DES_ACTOR_WHOAMI`, `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) against Crew1 Needs data; union 186 IDs, every ID has a disposition. Quality's 153 seed set is not known to me; please confirm the seeds and the count. |
 
 ## Resources
 
@@ -58,7 +59,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
 | **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ bb1dc6b |
-| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | reopened |
+| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | done @ 676f0f1 |
 | **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | open |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
 | **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | open |
