@@ -1,9 +1,9 @@
 # Tool Development Admin Setup
 
-**Status:** blocked<br>
+**Status:** active<br>
 **Definitions:** inline below<br>
 **Current responsibility:** Admin<br>
-**Current blocker:** The existing project-customized Release Contract and v0.15.0 introduce overlapping changes to publication and authorization semantics. The User must decide the intended reconciliation before a complete dry-run plan can be prepared and authorized.<br>
+**Current blocker:** none<br>
 **Target project root:** /Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis<br>
 **Flight profile:** `tool-dev`<br>
 
@@ -167,6 +167,8 @@ The development tree differs from the merge base only in those four files. Its l
 The pinned `LICENSE` matches `.syspilot/LICENSE`; the pinned source contains no root `NOTICE`. `.github/instructions/syspilot.contract-handling.instructions.md` is ignored by the existing `.gitignore`, requiring an approved policy change. Three role cards and all six selected Contracts differ from the existing destinations; differing `change.md` and `release.md` may include branch substitutions, so these are preliminary comparisons requiring a full disposition audit. Existing ontology and documentation configuration must be preserved. Python 3.13.14 and `uv` 0.13.7 are available; a suitable Sphinx-Needs environment remains to be established. No installation or policy change is authorized by this preliminary record.
 
 Comparison against pinned v0.14.0 shows the existing role-card differences are project customizations. Real-file three-way merges retain all eight role cards without conflicts and merge `contract-documents.md` cleanly; five other Contract files conflict where v0.15.0 removes `Contract owner` adjacent to project-specific Definitions paths. `release.md` also conflicts where v0.15.0 introduces a squash-merge release commit, different publication authorization, and post-tag evidence flow, while Jarvis has project-specific notes, workflows and remediation rules. These are process decisions, not a safe mechanical overwrite. `model-considerations.md` also has a project-specific Definitions path while this Setup requires that Contract to remain unchanged; its exact disposition must be reconciled in the plan.
+
+On 2026-12-31 the User requested a proposed integration of the v0.15.0 Release Contract with the Jarvis-specific rules. A temporary draft combines the upstream squash-merge and authorization sequence with the existing tag forms, public notes, preflight commands and workflow evidence. It proposes retries on the same tag only for transient partial Marketplace failures, with a new version when remediation requires a change; this interpretation is pending review. The draft is not installed or approved, and the complete dry run and Setup Plan are still outstanding.
 
 ### Project Installation
 
