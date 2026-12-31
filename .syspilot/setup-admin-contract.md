@@ -3,7 +3,7 @@
 **Status:** blocked<br>
 **Definitions:** inline below<br>
 **Current responsibility:** Admin<br>
-**Current blocker:** This Admin session exposes neither `jarvis_core_createActor` (or `jarvis_createActor`) nor deferred-tool search, so Actor creation availability cannot be established. Enable deferred-tool discovery and `jarvis_core_createActor` in the workspace session, then resume.<br>
+**Current blocker:** The existing `origin/development` diverges from the Setup branch and a read-only merge reports conflicts in `.github/agents/syspilot.cm.agent.md`, `.mcp.json`, `.vscode/settings.json`, and `package-lock.json`. The User must decide how to reconcile the branches before a final installation plan can be authorized.<br>
 **Target project root:** /Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis<br>
 **Flight profile:** `tool-dev`<br>
 
@@ -156,9 +156,13 @@
 
 Admin refreshed its context and role card and verified the single Initiator-to-Admin handover at `845021416478b6a28524c69e087b48ae2617965e`. The active Setup branch and records match; `v0.15.0` resolves through annotated tag `d99133111deef9c54979e249b1c0f14ba13ad526` to Core commit `805f89e4533a1d0b8b5e8eb96b19c40e4116752e`. The `tool-dev` manifest names `setup-admin.md` as its entry, and the committed Contract matches that entry except for the populated target path.
 
-The tracked tree is clean; untracked `.jarvis/actors/Admin/actor.yaml` and `context.md` are Bootstrap's newly created Admin. Session tool discovery is unavailable, and neither Actor creation alias is exposed. Actor creation cannot proceed until the tools are enabled; no project installation is authorized or performed.
+The tracked tree was clean; untracked `.jarvis/actors/Admin/actor.yaml` and `context.md` are Bootstrap's newly created Admin. The earlier acknowledgement at `8ca0fd8` incorrectly claimed deferred-tool discovery and Actor creation were unavailable: subsequent deferred-tool search exposed `jarvis_core_createActor`. No project installation has been authorized or performed.
 
 ### Setup Plan
+
+Preflight in progress, not yet a complete plan or execution-path dry run. The existing baseline selects `main` and `development`; only `origin/development` exists locally as a remote-tracking branch. On 2026-12-31, remote `main` was `98c82a0b8c01de3ff19e019d31fd945e8a82b057` and remote `development` was `7d91da95f376876374d7ff7cc580508bbdce26dc`; their merge base with Setup is `00b3ca2348919d15ddb2e431ed280525e69d637f`. `git merge-tree --write-tree HEAD origin/development` reported modify/delete conflicts for `.github/agents/syspilot.cm.agent.md` and `.vscode/settings.json`, and content conflicts for `.mcp.json` and `package-lock.json`. The merge was not performed. Branch reconciliation requires User direction; the release branch remains untouched.
+
+The pinned `LICENSE` matches `.syspilot/LICENSE`; the pinned source contains no root `NOTICE`. `.github/instructions/syspilot.contract-handling.instructions.md` is ignored by the existing `.gitignore`, requiring an approved policy change. Three role cards and all six selected Contracts differ from the existing destinations; differing `change.md` and `release.md` may include branch substitutions, so these are preliminary comparisons requiring a full disposition audit. Existing ontology and documentation configuration must be preserved. Python 3.13.14 and `uv` 0.13.7 are available; a suitable Sphinx-Needs environment remains to be established. No installation or policy change is authorized by this preliminary record.
 
 ### Project Installation
 
