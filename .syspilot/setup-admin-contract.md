@@ -1,9 +1,9 @@
 # Tool Development Admin Setup
 
-**Status:** active<br>
+**Status:** blocked<br>
 **Definitions:** inline below<br>
 **Current responsibility:** Admin<br>
-**Current blocker:** none<br>
+**Current blocker:** This Admin session exposes neither `jarvis_core_createActor` (or `jarvis_createActor`) nor deferred-tool search, so Actor creation availability cannot be established. Enable deferred-tool discovery and `jarvis_core_createActor` in the workspace session, then resume.<br>
 **Target project root:** /Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis<br>
 **Flight profile:** `tool-dev`<br>
 
@@ -153,6 +153,10 @@
 ## Records
 
 ### Continuation acknowledgement
+
+Admin refreshed its context and role card and verified the single Initiator-to-Admin handover at `845021416478b6a28524c69e087b48ae2617965e`. The active Setup branch and records match; `v0.15.0` resolves through annotated tag `d99133111deef9c54979e249b1c0f14ba13ad526` to Core commit `805f89e4533a1d0b8b5e8eb96b19c40e4116752e`. The `tool-dev` manifest names `setup-admin.md` as its entry, and the committed Contract matches that entry except for the populated target path.
+
+The tracked tree is clean; untracked `.jarvis/actors/Admin/actor.yaml` and `context.md` are Bootstrap's newly created Admin. Session tool discovery is unavailable, and neither Actor creation alias is exposed. Actor creation cannot proceed until the tools are enabled; no project installation is authorized or performed.
 
 ### Setup Plan
 
