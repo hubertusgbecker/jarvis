@@ -8,6 +8,9 @@
 !.github/instructions/contract-handling.instructions.md
 !.github/instructions/actor-context-sync.instructions.md
 
+# Actor folder and shared Actor-Skills (Syspilot Setup)
+.jarvis/actors/
+
 # Actor agent bindings — Jarvis writes them from the actors folder at runtime
 .github/agents/*
 
