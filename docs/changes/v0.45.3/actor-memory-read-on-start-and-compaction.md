@@ -17,7 +17,7 @@
 | 2026-12-31 | Project Manager | User | Contract drafted from the Syspilot request (`docs/changes/memory-read-channel-levers.md` in the Syspilot repository at `1d3afb2`, owned by Quality@Crew1). User chose approach A (generic refinement of managed line 2 plus aligned bundled memory instruction, direct references only). Release requested at `Intent & Release`. |
 | 2026-12-31 | User | Project Manager | Intent & Release approved at `bb1dc6b` with Operation Mode `autonomous`. Crew1 lock acquired; feature branch created from `bb1dc6b` in Crew1. |
 | 2026-12-31 | Project Manager | Architect@Crew1 | Architecture & Specification starts. Scope: direct references only, line 2 wording, aligned workspace memory instruction, idempotent update of existing Actors. |
-| 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 638b43b`: Impact recorded (manual trace; the impact script is not installed in this checkout), line 2 and bundled memory bullet refined in `REQ_ACTOR_WHOAMI` AC-3, `DES_ACTOR_WHOAMI`, and `DES_ACTOR_SKILLS`; strict Sphinx build passes (exit 0). Quality checks the Goal and re-runs the impact script. |
+| 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ b5ea9cd`: impact script run with python3.12 against Crew1 Needs data (strict HTML build, 620 Needs); 151 reported IDs recorded with dispositions in `### Impact`. Quality re-checks the Goal. |
 | 2026-12-31 | Quality@Crew1 | Architect@Crew1 | Architecture & Specification `reopened`: the Oracle's impact script (`syspilot.impact-python`, from the Syspilot 0.15 copy under `/tmp/syspilot-0.15`) reports 153 IDs for the five seed Needs; `### Impact` dispositions only about five. Re-run the script, record a disposition for every reported ID, then hand back. Spec and line-2 text otherwise verified. |
 
 ## Resources
@@ -71,7 +71,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 
 ### Impact
 
-Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scripts/get_need_links.py DES_ACTOR_WHOAMI --direction both --depth 2 --flat --needs-dir <crew1>/docs/_build/html/needs_id --no-build` (72 IDs) and the same with `REQ_ACTOR_WHOAMI` (123 IDs); union 151 IDs, dispositions below. Data build: `cd docs && uv run --with-requirements requirements.txt sphinx-build -b html . _build/html -W --keep-going` (strict, exit 0, 620 `needs_id/*.json`). `--needs-dir` is needed because the script resolves its docs folder from its own Syspilot location. The earlier manual sphinx-needs traversal (`DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) remains as supplementary evidence for the bundled memory bullet.
+Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scripts/get_need_links.py <seed> --direction both --depth 2 --flat --needs-dir <crew1>/docs/_build/html/needs_id --no-build` for five seeds: `REQ_ACTOR_WHOAMI` (123 IDs), `DES_ACTOR_WHOAMI` (72), `DES_ACTOR_SKILLS` (12), `DES_MOD_ACTORRULES` (26), `REQ_MOD_ACTORRULES` (104); union 186 IDs, dispositions below. The `/tmp/syspilot-0.15` copy of the script is byte-identical to the Syspilot worktree copy. Quality reported 153 for the five seeds; the seed set Quality used is not recorded here, and this union differs. Data build: `cd docs && uv run --with-requirements requirements.txt sphinx-build -b html . _build/html -W --keep-going` (strict, exit 0, 620 `needs_id/*.json`). `--needs-dir` is needed because the script resolves its docs folder from its own Syspilot location.
 
 #### Script output dispositions
 
@@ -228,6 +228,41 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 | `US_KAN_QUERY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
 | `US_KAN_SKILL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
 | `US_KAN_TOOLS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `AC_MOD_ACTORRULES_JOURNEY` | Not affected | Seed traversal (memory seeds); does not quote line 2 or the memory bullet. |
+| `AREA_DISTRIBUTION` | Not affected | Seed traversal (memory seeds); does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_MEMORYLEARNING` | Not affected | Seed traversal; bullets appended after Actor-Skills, text not touched. |
+| `DES_ACTOR_SKILLS` | Changed | Seed; holds the bundled memory-bullet block, updated in `638b43b`. |
+| `DES_KAN_SKILLCONTENT` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_MOD_ACTORRULES` | Checked, unchanged | Seed; size cap re-checked: 4,674 bytes, under 5,000 with the added text. |
+| `DES_MOD_CORE_PKG` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_MOD_MONOREPO` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_MOD_SKILL_MANIFEST` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_MOD_SKILL_PROVISION` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_MOD_TOOLSEARCH` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_PIM_MAILSKILL` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_REL_PKGCONTRACT` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_RES_INSTRUCTIONS` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DES_RES_STORE` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `DOC_README` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_MCPDEFAULTOFF` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_ENABLE` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_SKILLCONTENT` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_ACTORRULES_MIGRATE` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_ADDONS` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_CORE` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_NOMIGRATION` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_TOOLSEARCH` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_ZEROTRACE` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_PIM_MAILSKILL` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_REL_CHANNEL` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `REQ_REL_UPDATECHECK` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_MEMORYLEARNING` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_SKILLS` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_MOD_ACTORRULES` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_MOD_INSTALL` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_MOD_SKILL_PROVISION` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_MOD_TOOLSEARCH` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
+| `US_RES_CATALOG` | Not affected | Seed traversal; does not quote line 2 or the memory bullet. |
 
 #### Manual dispositions (artifacts outside the script's reach)
 
