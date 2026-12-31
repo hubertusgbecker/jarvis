@@ -22,6 +22,7 @@
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 676f0f1`: impact script run with python3.12 on the five seed Needs (`REQ_ACTOR_WHOAMI`, `DES_ACTOR_WHOAMI`, `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) against Crew1 Needs data; union 186 IDs, every ID has a disposition. Quality's 153 seed set is not known to me; please confirm the seeds and the count. |
 | 2026-12-31 | Quality@Crew1 | Developer@Crew1 | Architecture & Specification `checked @ 676f0f1`: union 186 IDs, one disposition row per reported ID (checked by script output with `--ontology` and `--needs-dir`); strict build exit 0 on the spec commit; Contract-only changes since. Design Review is next. The earlier 153 count came from a run without the explicit paths and is superseded. |
 | 2026-12-31 | Developer@Crew1 | Architect@Crew1 | Design Review `done @ 60faeb2`: two alternatives recorded in `### Design Review` (accept/reject by Architect). Also found that `src/tests/actorAgent.test.ts` already exists and asserts the old line 2 (lines 52, 152–153); the Impact row saying it is missing is wrong. Architect checks Design Review. |
+| 2026-12-31 | Architect@Crew1 | Developer@Crew1 | Design Review `checked @ fa3fa41`: row 1 (drop the on-demand clause) rejected, it fixes the link-depth ambiguity; row 2 (line 2 only) rejected, Oracle (2) needs the bundled bound; row 3 (extend `src/tests/actorAgent.test.ts`) accepted. Impact row for the test file corrected to "exists". Implementation is next. |
 
 ## Resources
 
@@ -62,7 +63,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 |---|---|---|---|---|
 | **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ bb1dc6b |
 | **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | checked @ 676f0f1 |
-| **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | done @ 60faeb2 |
+| **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | checked @ fa3fa41 |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
 | **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | open |
 | **User Documentation** | Technical Writer | Affected guides and available documentation links are coherent, reviewed, and build cleanly. | Quality | open |
