@@ -2,7 +2,7 @@
 
 **Status:** active<br>
 **Definitions:** inline below<br>
-**Current responsibility:** Admin<br>
+**Current responsibility:** Project Manager<br>
 **Current blocker:** none<br>
 **Target project root:** /Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis<br>
 **Flight profile:** `tool-dev`<br>
@@ -132,6 +132,7 @@
 
 | Date-Time | From Actor | To Actor | Note |
 |---|---|---|---|
+| 2026-12-31 16:24 | Admin | Project Manager | Setup installed, verified and integrated into `development`; Crew1 synced; Handoff Readiness `done @ bf523b3` awaits your check |
 
 ## Intent
 
@@ -147,8 +148,8 @@
 | **Project Installation** | Admin | The approved profile inventory is installed and matches the plan and pinned sources. | — | done @ e8f1441 |
 | **Actors, Crew & Resources** | Admin | The declared Actors, Crew1 and resources are established; seeds, existing memory and ignore boundaries are verified. | — | done @ 6de1117 |
 | **Verification & Baseline** | Admin | Integrity, inventory, preservation and the zero-warning documentation build pass; the verified baseline agrees with this record. | — | done @ 6de1117 |
-| **Integration & Crew1 Sync** | Admin | The approved outputs are integrated, committed license assets verified, and Crew1 synced with a zero-warning build. | — | open |
-| **Handoff Readiness** | Admin | Verified Setup is integrated, Crew1 is synchronized, and the handoff summary is recorded. | Project Manager | open |
+| **Integration & Crew1 Sync** | Admin | The approved outputs are integrated, committed license assets verified, and Crew1 synced with a zero-warning build. | — | done @ bf523b3 |
+| **Handoff Readiness** | Admin | Verified Setup is integrated, Crew1 is synchronized, and the handoff summary is recorded. | Project Manager | done @ bf523b3 |
 
 ## Records
 
