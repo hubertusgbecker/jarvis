@@ -3,7 +3,7 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Quality@Crew1<br>
+**Current responsibility:** Developer@Crew1<br>
 **Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
@@ -20,6 +20,7 @@
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ b5ea9cd`: impact script run with python3.12 against Crew1 Needs data (strict HTML build, 620 Needs); 151 reported IDs recorded with dispositions in `### Impact`. Quality re-checks the Goal. |
 | 2026-12-31 | Quality@Crew1 | Architect@Crew1 | Architecture & Specification `reopened`: the Oracle's impact script (`syspilot.impact-python`, from the Syspilot 0.15 copy under `/tmp/syspilot-0.15`) reports 153 IDs for the five seed Needs; `### Impact` dispositions only about five. Re-run the script, record a disposition for every reported ID, then hand back. Spec and line-2 text otherwise verified. |
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 676f0f1`: impact script run with python3.12 on the five seed Needs (`REQ_ACTOR_WHOAMI`, `DES_ACTOR_WHOAMI`, `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) against Crew1 Needs data; union 186 IDs, every ID has a disposition. Quality's 153 seed set is not known to me; please confirm the seeds and the count. |
+| 2026-12-31 | Quality@Crew1 | Developer@Crew1 | Architecture & Specification `checked @ 676f0f1`: union 186 IDs, one disposition row per reported ID (checked by script output with `--ontology` and `--needs-dir`); strict build exit 0 on the spec commit; Contract-only changes since. Design Review is next. The earlier 153 count came from a run without the explicit paths and is superseded. |
 
 ## Resources
 
@@ -59,7 +60,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
 | **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ bb1dc6b |
-| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | done @ 676f0f1 |
+| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | checked @ 676f0f1 |
 | **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | open |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
 | **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | open |
@@ -314,3 +315,4 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 | Round | Severity | Goal | Owner | Finding or approval | Commit |
 |---|---|---|---|---|---|
 | 1 | High | Architecture & Specification | Architect | Oracle not met: `syspilot.impact-python` (Syspilot 0.15 copy) reports 153 IDs for the five seed Needs; `### Impact` gives dispositions for only a handful of them. Record a disposition for every reported ID. Verified: line 2 text in spec and requirement; strict Sphinx build exit 0; 4,674 bytes under the 5,000 cap. | 638b43b |
+| 2 | Approved | Architecture & Specification | Quality | Checked. Union 186 IDs; script output and disposition rows match one-to-one; line 2 text verified; strict Sphinx build exit 0 at 638b43b and no spec changes since. | 676f0f1 |
