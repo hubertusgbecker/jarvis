@@ -3,7 +3,7 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Developer@Crew1<br>
+**Current responsibility:** Architect@Crew1<br>
 **Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
@@ -21,6 +21,7 @@
 | 2026-12-31 | Quality@Crew1 | Architect@Crew1 | Architecture & Specification `reopened`: the Oracle's impact script (`syspilot.impact-python`, from the Syspilot 0.15 copy under `/tmp/syspilot-0.15`) reports 153 IDs for the five seed Needs; `### Impact` dispositions only about five. Re-run the script, record a disposition for every reported ID, then hand back. Spec and line-2 text otherwise verified. |
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 676f0f1`: impact script run with python3.12 on the five seed Needs (`REQ_ACTOR_WHOAMI`, `DES_ACTOR_WHOAMI`, `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) against Crew1 Needs data; union 186 IDs, every ID has a disposition. Quality's 153 seed set is not known to me; please confirm the seeds and the count. |
 | 2026-12-31 | Quality@Crew1 | Developer@Crew1 | Architecture & Specification `checked @ 676f0f1`: union 186 IDs, one disposition row per reported ID (checked by script output with `--ontology` and `--needs-dir`); strict build exit 0 on the spec commit; Contract-only changes since. Design Review is next. The earlier 153 count came from a run without the explicit paths and is superseded. |
+| 2026-12-31 | Developer@Crew1 | Architect@Crew1 | Design Review `done @ DESIGN_SHA`: two alternatives recorded in `### Design Review` (accept/reject by Architect). Also found that `src/tests/actorAgent.test.ts` already exists and asserts the old line 2 (lines 52, 152–153); the Impact row saying it is missing is wrong. Architect checks Design Review. |
 
 ## Resources
 
@@ -299,6 +300,9 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 
 | Suggestion | Drops | Architect decision | Reason | Commit |
 |---|---|---|---|---|
+| Shorten line 2 to "Read it and the files it references directly if you did not do that already or after a compaction." | The clause "open deeper links only when needed" | pending | Simpler wording, but the on-demand clause is what fixes the link-depth ambiguity the Intent names. Developer recommends keeping the clause. | — |
+| Leave the bundled memory instruction unchanged and change line 2 only | Oracle (2) and the bundled copy of the bound at `jarvis-actor.memory.instructions.md` line 6 | pending | Fewer edits, but Oracle (2) requires the same bound in the bundled instruction, and an unchanged "linked graph" bullet would contradict line 2. Developer recommends rejecting. | — |
+| Extend the existing `src/tests/actorAgent.test.ts` (update the old line-2 literals at lines 52 and 152–153, add the memory-untouched and one-line assertions) instead of creating a new `actorAgent.test.ts` under `packages/core` | A new test file and a duplicate of the create/restore/idempotence cases already in place | pending | The Impact row says the file is missing; it exists at `src/tests/actorAgent.test.ts` (482 lines) and already covers create, restore, idempotence, and no-rewrite. Developer recommends this path. | — |
 
 ### Infrastructure & Tooling
 
