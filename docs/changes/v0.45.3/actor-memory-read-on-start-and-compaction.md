@@ -71,15 +71,165 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 
 ### Impact
 
-Impact query: the `syspilot.impact-python` script is not in this checkout, the user
-skill folders, or the local `ExperimentalProjectForUAES` copy (that copy holds
-only `SKILL.md`). Substitute query: the sphinx-needs graph built from this
-checkout (`sphinx-build -b needs docs`, 620 Needs, 0 schema warnings) traversed
-with depth 2 in both directions from `REQ_ACTOR_WHOAMI` and `DES_ACTOR_WHOAMI`
-(77 Needs), and from `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, and
-`REQ_MOD_ACTORRULES` (24 Needs). Text search for the quoted line 2 and "linked
-graph" found only `REQ_ACTOR_WHOAMI` AC-3 and `DES_ACTOR_WHOAMI` step 5. The
-script's own output is still open and must be re-run by Quality.
+Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scripts/get_need_links.py DES_ACTOR_WHOAMI --direction both --depth 2 --flat --needs-dir <crew1>/docs/_build/html/needs_id --no-build` (72 IDs) and the same with `REQ_ACTOR_WHOAMI` (123 IDs); union 151 IDs, dispositions below. Data build: `cd docs && uv run --with-requirements requirements.txt sphinx-build -b html . _build/html -W --keep-going` (strict, exit 0, 620 `needs_id/*.json`). `--needs-dir` is needed because the script resolves its docs folder from its own Syspilot location. The earlier manual sphinx-needs traversal (`DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) remains as supplementary evidence for the bundled memory bullet.
+
+#### Script output dispositions
+
+| Need ID | Disposition | Rationale |
+|---|---|---|
+| `AC_ACTOR_CREATE_REFUSAL_JOURNEY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `AC_ACTOR_IDENTITY_JOURNEY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `AREA_ACTOR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_ADDRESS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_AGENT_DISCOVERY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_CONTEXTMENU` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_CREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_CREATETOOL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_FILES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_INITPROMPT` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_MAIL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_SCANNER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_SCHEMA` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_TREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ACTOR_WHOAMI` | Changed | Quotes line 2 in step 5; updated. |
+| `DES_ACTOR_WORKTREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_AUT_HEARTBEAT_RESOLVER_REUSE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_AUT_JOBREG` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_AUT_LISTMODELS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_CFG_MANIFEST` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_CFG_PATHRESOLVER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_COM_BINDING` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_COM_OPEN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_COM_STATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_DEV_ACTIVATION` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ENG_ACTORINDICATOR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ENG_ACTORLIST` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ENG_API` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_ENG_REGISTER_TOOL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_EXP_EXTENSION` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_ADD` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_ATOMICWRITE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_CREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_DELETE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_ENABLE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_FIELDS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_FILTERVALUES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_INPUTVALID` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_LIST` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_OPEN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_RENDERER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_SCHEMA` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_SCHEMAGUARD` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_UPDATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_VERIFY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_KAN_WRITEVALID` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_MSG_QUEUESTORE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DES_PIM_DEFAULTACTOR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DOC_CORE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DOC_GETTING_STARTED` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `DOC_KANBAN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_ACTIVATION` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_ADDRESS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_AGENT_DISCOVERY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_AUTOMATIONS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_BINDING` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_CONTEXTACTIONS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_CREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_CREATETOOL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_FILES_TREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_INITPROMPT` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_MEMORYLEARNING` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_RECENTFILES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_SCHEMA` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_SESSIONRESET` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_SKILLS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_TREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_WHOAMI` | Changed | Quotes line 2; AC-3 updated. |
+| `REQ_ACTOR_WORKTREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ACTOR_WORKTREECREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_HEARTBEATVIEW` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_JOBCONFIG` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_JOBREG` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_LISTJOBS_TOOL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_LISTMODELS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_PAUSE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_REGISTERJOB_VALIDATION` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_RUNJOB` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_SCHEDULER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_AUT_STATUSBAR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_FIXEDPATHS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_FOLDERPATHS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_GROUPS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_HEARTBEATINTERVAL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_HOOKCLEANUP` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_IGNOREAUTOMANAGE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_IGNOREBLOCK` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_IGNOREPATTERNS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_SCANINTERVAL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_TOGGLES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_CFG_UPDATECHECK` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_COM_CAPABILITY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_COM_NOTIFY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_COM_OPEN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_COM_STATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ENG_ACTORLIST` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_ENG_TOOLREF` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_ACTIVITYBAR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_HEARTBEAT_OPENFILE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_MESSAGE_OPENFILE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_REACTIVECACHE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_REMINDER_OPENFILE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_EXP_TREEVIEW` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_ADD` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_ATOMICWRITE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_CREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_DELETE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_FIELDS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_FILTERVALUES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_INPUTVALID` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_LIST` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_OPEN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_RENDERER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_SCHEMA` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_SCHEMAGUARD` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_TEXTFIELD` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_UPDATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_VERIFY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_KAN_WRITEVALID` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_ACTORRULES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_SKILL_OPTOUT` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_SKILL_ORPHAN` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MOD_SKILL_PROVISION` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_AUDITLOG` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_AUTODELIVER_CMDS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_DELETE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_EDITORPLACEMENT` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_EXPLORER` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_LOGSETTING` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_QUEUE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_REMINDERS_TOOLS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_MSG_REMINDERS_VIEW` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_PIM_DEFAULTACTOR` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_REL_NOTESCOMMAND` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_REL_NOTESONCE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_REL_NOTESSETTING` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_REL_UPDATECOMMAND` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_RES_INSTRUCTIONS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_RES_TOOLS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_RES_VIEW` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `REQ_RES_WAKEUP` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_ACTORS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_CREATE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_CREATETOOL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_FILES_TREE` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_WHOAMI` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_ACTOR_WORKTREES` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_COM_NAME` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_KAN_QUERY` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_KAN_SKILL` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+| `US_KAN_TOOLS` | Not affected | In traversal by link only; does not quote line 2 or the memory bullet. |
+
+#### Manual dispositions (artifacts outside the script's reach)
 
 | Artifact or Need | Disposition | Rationale | Commit |
 |---|---|---|---|
