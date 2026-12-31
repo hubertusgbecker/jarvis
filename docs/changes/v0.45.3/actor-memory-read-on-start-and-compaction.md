@@ -278,7 +278,7 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 | `DES_ACTOR_MEMORYLEARNING` / `REQ_ACTOR_MEMORYLEARNING` | Unchanged | Bullets appended after Actor-Skills; their text is not touched. | — |
 | `packages/core/src/engine/actors/actorAgent.ts` (`ensureActorAgent`, `restoreLines`) | Unchanged logic, Developer changes line-2 string at line 155 | `restoreLines` already replaces a line starting with `Your context memory is ` (idempotent, no duplicate), so existing Actors update without new code paths. | Implementation |
 | `packages/core/assets/instructions/jarvis-actor.memory.instructions.md` | Changed by Developer | Direct artifact outside script reach; its memory bullet at line 6 is the bundled copy of the spec text. | Implementation |
-| `actorAgent.test.ts` | Missing; Developer creates | Oracle (1) names it, but no `actorAgent` test file exists under `packages/core`. | Implementation |
+| `actorAgent.test.ts` | Exists at `src/tests/actorAgent.test.ts` (482 lines); Developer extends it (old line-2 literals at lines 52 and 152–153 change). | Oracle (1) names it; no file under `packages/core`. Corrected from "Missing" after Design Review. | Implementation |
 | `docs/userdocs/doc_core.rst`, `docs/user guides/`, `packages/core/README.md` | Checked, unchanged | Contain no quote of line 2 or the "linked graph" wording (grep). Technical Writer re-checks. | — |
 | `docs/changes/v0.30.0/*`, `v0.45.2/*` change records | Unchanged | Historical change records; not rewritten. | — |
 | `enthali/jarvis#70` (Syspilot-specific install path) | Out of scope | User excluded it in the Intent. | — |
@@ -300,9 +300,9 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 
 | Suggestion | Drops | Architect decision | Reason | Commit |
 |---|---|---|---|---|
-| Shorten line 2 to "Read it and the files it references directly if you did not do that already or after a compaction." | The clause "open deeper links only when needed" | pending | Simpler wording, but the on-demand clause is what fixes the link-depth ambiguity the Intent names. Developer recommends keeping the clause. | 60faeb2 |
-| Leave the bundled memory instruction unchanged and change line 2 only | Oracle (2) and the bundled copy of the bound at `jarvis-actor.memory.instructions.md` line 6 | pending | Fewer edits, but Oracle (2) requires the same bound in the bundled instruction, and an unchanged "linked graph" bullet would contradict line 2. Developer recommends rejecting. | 60faeb2 |
-| Extend the existing `src/tests/actorAgent.test.ts` (update the old line-2 literals at lines 52 and 152–153, add the memory-untouched and one-line assertions) instead of creating a new `actorAgent.test.ts` under `packages/core` | A new test file and a duplicate of the create/restore/idempotence cases already in place | pending | The Impact row says the file is missing; it exists at `src/tests/actorAgent.test.ts` (482 lines) and already covers create, restore, idempotence, and no-rewrite. Developer recommends this path. | 60faeb2 |
+| Shorten line 2 to "Read it and the files it references directly if you did not do that already or after a compaction." | The clause "open deeper links only when needed" | Rejected | Simpler wording, but the on-demand clause is what fixes the link-depth ambiguity the Intent names. Developer recommends keeping the clause. | 60faeb2 |
+| Leave the bundled memory instruction unchanged and change line 2 only | Oracle (2) and the bundled copy of the bound at `jarvis-actor.memory.instructions.md` line 6 | Rejected | Fewer edits, but Oracle (2) requires the same bound in the bundled instruction, and an unchanged "linked graph" bullet would contradict line 2. Developer recommends rejecting. | 60faeb2 |
+| Extend the existing `src/tests/actorAgent.test.ts` (update the old line-2 literals at lines 52 and 152–153, add the memory-untouched and one-line assertions) instead of creating a new `actorAgent.test.ts` under `packages/core` | A new test file and a duplicate of the create/restore/idempotence cases already in place | Accepted | The file exists at `src/tests/actorAgent.test.ts` (482 lines) and already covers create, restore, idempotence, and no-rewrite, so a new file would duplicate those cases. Accepted; the Impact row is corrected below. | 60faeb2 |
 
 ### Infrastructure & Tooling
 
