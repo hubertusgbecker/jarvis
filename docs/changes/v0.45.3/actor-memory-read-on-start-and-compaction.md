@@ -3,7 +3,7 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Architect@Crew1<br>
+**Current responsibility:** Quality@Crew1<br>
 **Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
@@ -17,6 +17,7 @@
 | 2026-12-31 | Project Manager | User | Contract drafted from the Syspilot request (`docs/changes/memory-read-channel-levers.md` in the Syspilot repository at `1d3afb2`, owned by Quality@Crew1). User chose approach A (generic refinement of managed line 2 plus aligned bundled memory instruction, direct references only). Release requested at `Intent & Release`. |
 | 2026-12-31 | User | Project Manager | Intent & Release approved at `bb1dc6b` with Operation Mode `autonomous`. Crew1 lock acquired; feature branch created from `bb1dc6b` in Crew1. |
 | 2026-12-31 | Project Manager | Architect@Crew1 | Architecture & Specification starts. Scope: direct references only, line 2 wording, aligned workspace memory instruction, idempotent update of existing Actors. |
+| 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 638b43b`: Impact recorded (manual trace; the impact script is not installed in this checkout), line 2 and bundled memory bullet refined in `REQ_ACTOR_WHOAMI` AC-3, `DES_ACTOR_WHOAMI`, and `DES_ACTOR_SKILLS`; strict Sphinx build passes (exit 0). Quality checks the Goal and re-runs the impact script. |
 
 ## Resources
 
@@ -56,7 +57,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
 | **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ bb1dc6b |
-| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | open |
+| **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | done @ 638b43b |
 | **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | open |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
 | **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | open |
@@ -78,10 +79,10 @@ The script's Need-ID output is therefore open and must be re-run by Quality.
 
 | Artifact or Need | Disposition | Rationale | Commit |
 |---|---|---|---|
-| `REQ_ACTOR_WHOAMI` AC-3 (`docs/requirements/req_actor.rst`) | Changed | Quotes line 2 verbatim; now names direct references and on-demand deeper links. | Architecture commit |
-| `DES_ACTOR_WHOAMI` step 5 file content (`docs/design/spec_actor.rst`) | Changed | Same line 2 quote; must match the code. | Architecture commit |
-| `DES_ACTOR_SKILLS` bundled memory bullets (`docs/design/spec_actor.rst`) | Changed | Memory-first bullet names direct references; reachability and write-boundary bullets kept verbatim. | Architecture commit |
-| `DES_MOD_ACTORRULES` AC-7 size cap (`<= 5,000` bytes) | Checked, unchanged | Kernel+memory+authoring is 4,674 bytes today; the two text changes add roughly 80 bytes, staying under the cap. Developer re-measures. | Architecture commit |
+| `REQ_ACTOR_WHOAMI` AC-3 (`docs/requirements/req_actor.rst`) | Changed | Quotes line 2 verbatim; now names direct references and on-demand deeper links. | 638b43b |
+| `DES_ACTOR_WHOAMI` step 5 file content (`docs/design/spec_actor.rst`) | Changed | Same line 2 quote; must match the code. | 638b43b |
+| `DES_ACTOR_SKILLS` bundled memory bullets (`docs/design/spec_actor.rst`) | Changed | Memory-first bullet names direct references; reachability and write-boundary bullets kept verbatim. | 638b43b |
+| `DES_MOD_ACTORRULES` AC-7 size cap (`<= 5,000` bytes) | Checked, unchanged | Kernel+memory+authoring is 4,674 bytes today; the two text changes add roughly 80 bytes, staying under the cap. Developer re-measures. | 638b43b |
 | `DES_ACTOR_MEMORYLEARNING` / `REQ_ACTOR_MEMORYLEARNING` | Unchanged | Bullets appended after Actor-Skills; their text is not touched. | — |
 | `packages/core/src/engine/actors/actorAgent.ts` (`ensureActorAgent`, `restoreLines`) | Unchanged logic, Developer changes line-2 string at line 155 | `restoreLines` already replaces a line starting with `Your context memory is ` (idempotent, no duplicate), so existing Actors update without new code paths. | Implementation |
 | `packages/core/assets/instructions/jarvis-actor.memory.instructions.md` | Changed by Developer | Direct artifact outside script reach; its memory bullet at line 6 is the bundled copy of the spec text. | Implementation |
@@ -94,14 +95,14 @@ The script's Need-ID output is therefore open and must be re-run by Quality.
 
 | Decision | Rationale | Commit |
 |---|---|---|
-| Line 2 becomes "Read it and the files it references directly if you did not do that already or after a compaction; open deeper links only when needed." | Bounds the automatic start and post-compaction read to `context.md` plus direct references (User approach A); deeper links stay on demand. | Architecture commit |
-| Bundled memory bullet: "check `context.md` and the files it references directly before other project sources; open deeper links only when needed." | Must state the same bound as line 2 (Oracle 2); the reachability bullet stays, so no node becomes unreachable. | Architecture commit |
+| Line 2 becomes "Read it and the files it references directly if you did not do that already or after a compaction; open deeper links only when needed." | Bounds the automatic start and post-compaction read to `context.md` plus direct references (User approach A); deeper links stay on demand. | 638b43b |
+| Bundled memory bullet: "check `context.md` and the files it references directly before other project sources; open deeper links only when needed." | Must state the same bound as line 2 (Oracle 2); the reachability bullet stays, so no node becomes unreachable. | 638b43b |
 
 ### Design Decision Records (DDR)
 
 | Decision | Rationale | Commit |
 |---|---|---|
-| Existing Actors update by the existing `restoreLines` prefix rule, with no migration step. | `restoreLines` replaces any line starting with `Your context memory is ` and writes only when the result differs, so repeated Setup keeps exactly one line 2. | Architecture commit |
+| Existing Actors update by the existing `restoreLines` prefix rule, with no migration step. | `restoreLines` replaces any line starting with `Your context memory is ` and writes only when the result differs, so repeated Setup keeps exactly one line 2. | 638b43b |
 
 ### Design Review
 
