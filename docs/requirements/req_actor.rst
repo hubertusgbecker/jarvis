@@ -302,8 +302,8 @@ Actor Requirements
      matter of the Actor's agent file. Line 1 SHALL read
      ``You act as Actor <Actor canonical name>``. Line 2 SHALL read ``Your context memory is
      <path of context.md>. Read it and the files it references directly
-     if you did not do that already or after a compaction; deeper links SHALL
-     be opened only when needed.`` The path SHALL be
+     if you did not do that already or after a compaction; open deeper links only
+     when needed.`` The path SHALL be
      relative to the workspace for a root Actor and the absolute path for a
      worktree Actor, whose ``context.md`` lies outside its working folder
      (``REQ_ACTOR_WORKTREE`` AC-5). Jarvis SHALL NOT

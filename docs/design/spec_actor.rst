@@ -1950,7 +1950,7 @@ Actor Design Specifications
 
    .. code-block:: markdown
 
-      - Memory first: check `context.md` and the files it references directly before other project sources; open deeper links only when needed. Add a qualifying answer that is missing before relying on it later.
+      - Memory first: check `context.md` and the files it references directly before other project sources; open deeper links only when needed; add a qualifying answer that is missing before relying on it later.
       - Keep every node reachable from `context.md`. Links may reference documents outside the actor directory (relative links recommended, resolved against the file containing the link).
       - Only the owning actor may modify its own directory; change nothing outside it except under a Contract or on explicit User instruction.
       - Actor-Skills: use private `skills/<name>/SKILL.md` or shared `<actors-folder>/skills/<name>/SKILL.md`, indexed under `## Actor-Skills` in `context.md` as the single source (mirroring frontmatter; duplicate names resolved by the link; observed steps only, no secrets; `.github/skills/` for workspace-wide Copilot skills).
