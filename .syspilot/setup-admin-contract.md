@@ -142,7 +142,7 @@
 
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
-| **Continuation** | Admin | Admin's context and role are refreshed; the Bootstrap handover, Setup Decision Records and this record agree; acknowledgement is committed before other target writes. | — | open |
+| **Continuation** | Admin | Admin's context and role are refreshed; the Bootstrap handover, Setup Decision Records and this record agree; acknowledgement is committed before other target writes. | — | done @ 8ca0fd8 |
 | **Setup Plan** | Admin | Preflight, execution-path dry run, dispositions and authorization scope are recorded in a reviewable consolidated plan. | User | open |
 | **Project Installation** | Admin | The approved profile inventory is installed and matches the plan and pinned sources. | — | open |
 | **Actors, Crew & Resources** | Admin | The declared Actors, Crew1 and resources are established; seeds, existing memory and ignore boundaries are verified. | — | open |
