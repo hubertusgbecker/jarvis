@@ -3,7 +3,7 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Architect@Crew1<br>
+**Current responsibility:** Quality@Crew1<br>
 **Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
@@ -21,6 +21,8 @@
 | 2026-12-31 | Quality@Crew1 | Architect@Crew1 | Architecture & Specification `reopened`: the Oracle's impact script (`syspilot.impact-python`, from the Syspilot 0.15 copy under `/tmp/syspilot-0.15`) reports 153 IDs for the five seed Needs; `### Impact` dispositions only about five. Re-run the script, record a disposition for every reported ID, then hand back. Spec and line-2 text otherwise verified. |
 | 2026-12-31 | Architect@Crew1 | Quality@Crew1 | Architecture & Specification `done @ 676f0f1`: impact script run with python3.12 on the five seed Needs (`REQ_ACTOR_WHOAMI`, `DES_ACTOR_WHOAMI`, `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, `REQ_MOD_ACTORRULES`) against Crew1 Needs data; union 186 IDs, every ID has a disposition. Quality's 153 seed set is not known to me; please confirm the seeds and the count. |
 | 2026-12-31 | Quality@Crew1 | Developer@Crew1 | Architecture & Specification `checked @ 676f0f1`: union 186 IDs, one disposition row per reported ID (checked by script output with `--ontology` and `--needs-dir`); strict build exit 0 on the spec commit; Contract-only changes since. Design Review is next. The earlier 153 count came from a run without the explicit paths and is superseded. |
+| 2026-12-31 | Developer@Crew1 | Quality@Crew1 | Implementation `done @ b20c4b3`: line 2 (`actorAgent.ts`), bundled memory bullet, spec and requirement quotes aligned to the code wording; `actorAgent.test.ts` extended and `actor-memory-learning-requirements.test.ts` pinned bullet updated. Targeted tests 35/35, strict Sphinx build exit 0, eslint exit 0, instruction bundle 4,726 bytes. Quality checks Implementation. |
+: union 186 IDs, one disposition row per reported ID (checked by script output with `--ontology` and `--needs-dir`); strict build exit 0 on the spec commit; Contract-only changes since. Design Review is next. The earlier 153 count came from a run without the explicit paths and is superseded. |
 | 2026-12-31 | Developer@Crew1 | Architect@Crew1 | Design Review `done @ 60faeb2`: two alternatives recorded in `### Design Review` (accept/reject by Architect). Also found that `src/tests/actorAgent.test.ts` already exists and asserts the old line 2 (lines 52, 152–153); the Impact row saying it is missing is wrong. Architect checks Design Review. |
 | 2026-12-31 | Architect@Crew1 | Developer@Crew1 | Design Review `checked @ fa3fa41`: row 1 (drop the on-demand clause) rejected, it fixes the link-depth ambiguity; row 2 (line 2 only) rejected, Oracle (2) needs the bundled bound; row 3 (extend `src/tests/actorAgent.test.ts`) accepted. Impact row for the test file corrected to "exists". Implementation is next. |
 
@@ -65,7 +67,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 | **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | checked @ 676f0f1 |
 | **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | checked @ fa3fa41 |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
-| **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | open |
+| **Implementation** | Developer | Code/templates realize the specification; existing Actors update without duplicate lines. | Quality | done @ b20c4b3 |
 | **User Documentation** | Technical Writer | Affected guides and available documentation links are coherent, reviewed, and build cleanly. | Quality | open |
 | **Acceptance Testing** | Tester | Domain checks, adversarial unautomated-behavior walkthroughs, and one full-suite gate prove the outcome. | Quality | open |
 | **User Validation** | Quality | Observable outcome is presented from the crew worktree and accepted directly by User. | User | open |
@@ -314,6 +316,11 @@ Impact query: `python3.12 <syspilot>/.github/skills/syspilot.impact-python/scrip
 
 | Owner | Command, walkthrough, or review | Outcome | Commit |
 |---|---|---|---|
+| Developer | `./node_modules/.bin/vitest run src/tests/actorAgent.test.ts src/tests/actor-memory-learning-requirements.test.ts` | passed, 35 of 35 | b20c4b3 |
+| Developer | `cd docs && uv run --with-requirements requirements.txt sphinx-build -b html . _build/html -W --keep-going` | exit 0 | b20c4b3 |
+| Developer | `./node_modules/.bin/eslint packages/core/src/engine/actors/actorAgent.ts src/tests/actorAgent.test.ts` | exit 0 | b20c4b3 |
+| Developer | Instruction bundle size (kernel + memory + authoring) | 4,726 bytes, under the 5,000 cap | b20c4b3 |
+| Developer | Found and fixed while testing: the spec memory bullet and `req_actor.rst` quote now match the code wording; `actor-memory-learning-requirements.test.ts` pinned the old first bullet and is updated | — | b20c4b3 |
 
 ### Findings & Final Approval
 
