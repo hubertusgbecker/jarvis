@@ -1,6 +1,6 @@
 # Tool Development Admin Setup
 
-**Status:** active<br>
+**Status:** closed<br>
 **Definitions:** inline below<br>
 **Current responsibility:** Project Manager<br>
 **Current blocker:** none<br>
@@ -133,6 +133,7 @@
 | Date-Time | From Actor | To Actor | Note |
 |---|---|---|---|
 | 2026-12-31 16:24 | Admin | Project Manager | Setup installed, verified and integrated into `development`; Crew1 synced; Handoff Readiness `done @ bf523b3` awaits your check |
+| 2026-12-31 16:30 | Project Manager | Admin | ACK: Handoff Readiness `checked @ 750e340`; verified Crew1 at `5ccf7e1`, `development` integrated locally (0 behind, 54 ahead of `origin/development`), ontology and `needs_from_toml` binding present. Setup closed; open points transferred to Project Manager, push of `development` awaits User decision |
 
 ## Intent
 
@@ -149,7 +150,7 @@
 | **Actors, Crew & Resources** | Admin | The declared Actors, Crew1 and resources are established; seeds, existing memory and ignore boundaries are verified. | — | done @ 6de1117 |
 | **Verification & Baseline** | Admin | Integrity, inventory, preservation and the zero-warning documentation build pass; the verified baseline agrees with this record. | — | done @ 6de1117 |
 | **Integration & Crew1 Sync** | Admin | The approved outputs are integrated, committed license assets verified, and Crew1 synced with a zero-warning build. | — | done @ bf523b3 |
-| **Handoff Readiness** | Admin | Verified Setup is integrated, Crew1 is synchronized, and the handoff summary is recorded. | Project Manager | done @ bf523b3 |
+| **Handoff Readiness** | Admin | Verified Setup is integrated, Crew1 is synchronized, and the handoff summary is recorded. | Project Manager | done @ bf523b3, checked @ 750e340 |
 
 ## Records
 
