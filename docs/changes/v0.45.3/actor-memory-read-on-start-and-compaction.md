@@ -70,12 +70,15 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 
 ### Impact
 
-Impact query: the project's `syspilot.impact-python` script is not installed in
-this checkout or the user skill folders, so the query was a manual trace: `grep`
-for `Read it and the files it links`, `linked graph`, `Your context memory is`,
-and `actorAgent` over `docs/` and `packages/`, from `actorAgent.ts` lines 155
-(line 2) and `restoreLines` (create and restore). Direction: both; depth: 2.
-The script's Need-ID output is therefore open and must be re-run by Quality.
+Impact query: the `syspilot.impact-python` script is not in this checkout, the user
+skill folders, or the local `ExperimentalProjectForUAES` copy (that copy holds
+only `SKILL.md`). Substitute query: the sphinx-needs graph built from this
+checkout (`sphinx-build -b needs docs`, 620 Needs, 0 schema warnings) traversed
+with depth 2 in both directions from `REQ_ACTOR_WHOAMI` and `DES_ACTOR_WHOAMI`
+(77 Needs), and from `DES_ACTOR_SKILLS`, `DES_MOD_ACTORRULES`, and
+`REQ_MOD_ACTORRULES` (24 Needs). Text search for the quoted line 2 and "linked
+graph" found only `REQ_ACTOR_WHOAMI` AC-3 and `DES_ACTOR_WHOAMI` step 5. The
+script's own output is still open and must be re-run by Quality.
 
 | Artifact or Need | Disposition | Rationale | Commit |
 |---|---|---|---|
