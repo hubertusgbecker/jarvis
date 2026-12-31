@@ -3,24 +3,26 @@
 **Status:** active<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Project Manager<br>
-**Current blocker:** User release of `Intent & Release`<br>
+**Current responsibility:** Architect@Crew1<br>
+**Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
 **Branch:** feature/actor-memory-read-on-start-and-compaction<br>
-**Operation Mode:** user-guided<br>
+**Operation Mode:** autonomous<br>
 
 ## Handover log
 
 | Date-Time | From Actor | To Actor | Note |
 |---|---|---|---|
 | 2026-12-31 | Project Manager | User | Contract drafted from the Syspilot request (`docs/changes/memory-read-channel-levers.md` in the Syspilot repository at `1d3afb2`, owned by Quality@Crew1). User chose approach A (generic refinement of managed line 2 plus aligned bundled memory instruction, direct references only). Release requested at `Intent & Release`. |
+| 2026-12-31 | User | Project Manager | Intent & Release approved at `bb1dc6b` with Operation Mode `autonomous`. Crew1 lock acquired; feature branch created from `bb1dc6b` in Crew1. |
+| 2026-12-31 | Project Manager | Architect@Crew1 | Architecture & Specification starts. Scope: direct references only, line 2 wording, aligned workspace memory instruction, idempotent update of existing Actors. |
 
 ## Resources
 
 | Resource | Held by | Status |
 |---|---|---|
-| Crew1 | Project Manager | not held (acquired after release) |
+| Crew1 | Project Manager | held |
 | `development` | Project Manager | not held (acquired only for integration and push) |
 
 ## Intent
@@ -53,7 +55,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
-| **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | open |
+| **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ bb1dc6b |
 | **Architecture & Specification** | Architect | The project's impact skill script is authoritative for discovered Need IDs: `### Impact` records the query and a disposition for every reported ID, with directly identified artifacts outside the script's reach recorded separately. Affected Needs/artifacts and architecture match the settled intent; strict docs and graph checks pass. | Quality | open |
 | **Design Review** | Developer | One round before `Implementation`: `### Design Review` records up to 3 simpler alternatives (or one row reading `"none"`), and Architect records accept/reject decisions with reasons. | Architect | open |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` records directly confirmed changes or no-change assessments for affected infrastructure and tooling. | Quality | open |
