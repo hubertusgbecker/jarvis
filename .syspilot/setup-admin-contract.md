@@ -172,6 +172,35 @@ On 2026-12-31 the User requested a proposed integration of the v0.15.0 Release C
 
 On 2026-12-31 the User selected all six profile Contracts for the plan. This selection does not authorize installation.
 
+#### Consolidated plan (for the User's single confirmation)
+
+**Tools (read-only checks, 2026-12-31).** Python 3.13.14 at `/Users/HUB6ST6/.local/share/uv/python/cpython-3.13-macos-aarch64-none/bin/python3.13`; `uv` 0.13.7 at `/opt/homebrew/bin/uv`; no Sphinx-Needs installed anywhere. The default `python3` is 3.9.6 and is not used. Computer Use was not needed: `jarvis.actors.openSessionOnCreate` is not set in the User settings file, so the package default `true` applies; Setup leaves it unchanged, and a chat that Jarvis opens under it does not block Setup.
+
+**Installation script.** `install_tool_dev.py` (session files, sha256 `f830edd823820450479004f072d78a18d4291907d5bfb3f11550d8c86f6ec704`) builds one operation list used by both `--dry-run` and execution and verifies every destination against its source afterwards. Dry run: 9 retained identical, 11 updated, 16 created, no blockers. Sources are the pinned Core commit `805f89e4533a1d0b8b5e8eb96b19c40e4116752e` and a reviewed staging directory of three-way merges (base v0.14.0, existing project files, v0.15.0).
+
+**Dispositions.**
+
+| Destination | Disposition |
+|---|---|
+| 8 role cards in `docs/Jarvis Actors/` | Retain. v0.15.0 role cards equal v0.14.0, so the project's customizations of Project Manager, Quality and Technical Writer stay; the other five are identical to the source. |
+| `docs/Jarvis Actors/index.md`, `docs/Jarvis Contracts/index.md` | Project-owned registries; update only the Syspilot version reference (the Actors roster with three crews is kept). |
+| `contract-documents.md`, `change.md`, `update.md`, `process-change.md` | Three-way merge: v0.15.0 changes applied (removed `Contract owner` line, new goal wording, direct handoff to `Checked by`), Jarvis branches (`development`), Definitions paths and the `User Validation` n/a retained. |
+| `release.md` | Integrated per the User's direction: v0.15.0 squash-merge release commit, authorization and post-tag evidence flow with Jarvis tag forms (`v{version}` / `v{version}-pre`), public notes, workflow evidence, preflight commands and `main` / `development`. Own call, to be checked by Quality in the first Release: same-tag retry only for a transient partial Marketplace failure, a new version when remediation needs a change. |
+| `model-considerations.md` | Per the User: the unchanged v0.15.0 source. Own call: the placeholder `docs/<Project name> Contracts/` is resolved to `docs/Jarvis Contracts/` so that the reference resolves; no other change. |
+| `.github/instructions/contract-handling.instructions.md` | Existing project-owned file (tracked by the existing `.gitignore` exception) updated by merge: v0.15.0 handoff and ACK rules plus the project's contract-scoped memory rule. No second instruction file is added. |
+| `docs/coding-guidelines.md`, `docs/conf.py`, `docs/requirements.txt`, `docs/Jarvis Ontology/`, `.syspilot/LICENSE` | Preserved unchanged (`.syspilot/LICENSE` equals the pinned `LICENSE`; the pinned source has no `NOTICE`). |
+| `.syspilot/project.toml` | Source tag and commit updated to v0.15.0; `baseline_status = "preparing"` until Verification & Baseline. |
+| `.jarvis/actors/skills/` | 16 files of the 12 profile skills created; no profile skill goes into `.github/skills/`. |
+| `.gitignore` | Additive entry `.jarvis/actors/` (Actor folder and shared skills are not versioned, per Setup). `.github/agents/*` and `.syspilot/stats/` are already ignored. |
+
+**Branches.** Integration branch `development`, release branch `main` (untouched). Create local `development` from `origin/development` (`7d91da9`), merge the Setup branch into it with history preserved, and resolve as agreed on 2026-12-31: delete `.github/agents/syspilot.cm.agent.md` and `.vscode/settings.json`, keep the 0.45.2 `package-lock.json`, keep main's three MCP servers in `.mcp.json` with `overridesBuiltInTool: true`. No push to any remote is part of this plan.
+
+**Environment and Crew1.** Create `Research@Lab` in `jarvis.worktrees/Lab` (no `Lab` resource, no documentation environment) and Architect, Admin, Developer, Technical Writer, Tester and Quality in `jarvis.worktrees/Crew1`; create root Project Manager; replace this Admin's temporary `context.md` with its rendered seed. Provision `jarvis.worktrees/Crew1/.venv` with `uv venv --python 3.13` and `uv pip install -r docs/requirements.txt` from PyPI (Sphinx-Needs is not installed; this download needs the User's authorization); the main checkout gets no environment. Verify the strict documentation build `python -m sphinx -b html docs docs/_build/html -W --keep-going` (the project's `docs.yml` command) with zero warnings, and re-run it in Crew1 after advancing its detached HEAD to the integrated `development` commit. Existing warnings or a dependency failure block with the output recorded.
+
+**Resources.** Declare `Crew1` (description names `jarvis.worktrees/Crew1`, that Project Manager holds the lock for the full Contract, and that Crew1 members never acquire `Crew1`), `development`, `main` and `release-slot`; none is acquired.
+
+**Authorization requested.** Execution of the script and the `.gitignore` policy addition; the environment provisioning above; Actor, worktree and resource creation; commits on the Setup branch and `development`; the merge into local `development`; the Crew1 sync; and the handoff to Project Manager. Not requested: pushes, changes to `main`, other Actors' memory or models.
+
 ### Project Installation
 
 ### Actors, Crew & Resources
