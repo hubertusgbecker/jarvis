@@ -225,4 +225,14 @@ Environment: `jarvis.worktrees/Crew1/.venv` created with `uv venv --python /User
 
 ### Integration & Crew1 Sync
 
+Integrated state: local `development` (created from `origin/development` `7d91da9`, no push) at merge commit `5ccf7e13ea10f311113d2b90ce959f7543717b6e`, a no-fast-forward merge of `setup/syspilot-v0.15.0` (`304ed7c`) with history of both branches preserved. Conflicts were resolved as the User agreed on 2026-12-31: the Change Manager agent file and `.vscode/settings.json` are deleted, `package-lock.json` is main's 0.45.2 file, and `.mcp.json` keeps main's three servers (`jarvis-pmo-llm-tools`, `jarvis-vse-llm-tools`, `jarvis-devhost-llm-tools`) with development's `overridesBuiltInTool: true`; the removed `jarvis-syspilot-llm-tools` server was not restored. The merged tree differs from the Setup branch only in `.mcp.json`. The release branch `main` is untouched at `98c82a0b8c01de3ff19e019d31fd945e8a82b057`, equal to `origin/main`.
+
+Committed license assets: `.syspilot/LICENSE` exists in the integrated commit and equals the pinned `LICENSE`; the pinned source has no `NOTICE`, so none is installed.
+
+Crew1 sync: `jarvis.worktrees/Crew1` is detached at `5ccf7e13ea10f311113d2b90ce959f7543717b6e` with a clean tree and an ignored `.venv`. There, `.venv/bin/python -m sphinx -b html docs <temporary output> -W --keep-going -E -q` exits 0 with a strict warning count of **0** (Python 3.13.14, Sphinx 9.2.0, Sphinx-Needs 9.4.0). `jarvis.worktrees/Lab` stays detached at `e8f1441`; it needs no environment and was not part of the sync.
+
+Not done, by plan: no push of `development` (51 commits ahead of `origin/development`), no change to `main`, no Actor session started.
+
 ### Handoff Readiness
+
+Handoff summary for Project Manager: profile `tool-dev`, Syspilot `v0.15.0` (`805f89e4533a1d0b8b5e8eb96b19c40e4116752e`, updated from `v0.14.0`); release branch `main`, integration branch `development`; installed Contracts `contract-documents.md`, `change.md`, `update.md`, `release.md`, `process-change.md`, `model-considerations.md` under `docs/Jarvis Contracts/`; selected ontology preserved, not replaced: `docs/Jarvis Ontology/ontology.toml` (schema 2.0, bound by `needs_from_toml` in `docs/conf.py`). Open points for Project Manager: review ontology fit; review the integrated `release.md` (own call to check in the first Release: same-tag retry only for transient partial Marketplace failures, otherwise a new version) and the `model-considerations.md` project-name substitution; decide on pushing `development` under the `development` lock; the registry roster still states three crews (`Crew1`-`Crew3`) while Setup created only `Crew1`. Optional note: refresh `model-considerations.md` after the first Change with its own statistics, or when model drift or offering changes occur.
