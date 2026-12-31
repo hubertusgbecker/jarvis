@@ -144,7 +144,7 @@
 |---|---|---|---|---|
 | **Continuation** | Admin | Admin's context and role are refreshed; the Bootstrap handover, Setup Decision Records and this record agree; acknowledgement is committed before other target writes. | — | done @ 8ca0fd8 |
 | **Setup Plan** | Admin | Preflight, execution-path dry run, dispositions and authorization scope are recorded in a reviewable consolidated plan. | User | checked @ 295da26 |
-| **Project Installation** | Admin | The approved profile inventory is installed and matches the plan and pinned sources. | — | open |
+| **Project Installation** | Admin | The approved profile inventory is installed and matches the plan and pinned sources. | — | done @ e8f1441 |
 | **Actors, Crew & Resources** | Admin | The declared Actors, Crew1 and resources are established; seeds, existing memory and ignore boundaries are verified. | — | open |
 | **Verification & Baseline** | Admin | Integrity, inventory, preservation and the zero-warning documentation build pass; the verified baseline agrees with this record. | — | open |
 | **Integration & Crew1 Sync** | Admin | The approved outputs are integrated, committed license assets verified, and Crew1 synced with a zero-warning build. | — | open |
@@ -190,7 +190,7 @@ On 2026-12-31 the User selected all six profile Contracts for the plan. This sel
 | `.github/instructions/contract-handling.instructions.md` | Existing project-owned file (tracked by the existing `.gitignore` exception) updated by merge: v0.15.0 handoff and ACK rules plus the project's contract-scoped memory rule. No second instruction file is added. |
 | `docs/coding-guidelines.md`, `docs/conf.py`, `docs/requirements.txt`, `docs/Jarvis Ontology/`, `.syspilot/LICENSE` | Preserved unchanged (`.syspilot/LICENSE` equals the pinned `LICENSE`; the pinned source has no `NOTICE`). |
 | `.syspilot/project.toml` | Source tag and commit updated to v0.15.0; `baseline_status = "preparing"` until Verification & Baseline. |
-| `.jarvis/actors/skills/` | 16 files of the 12 profile skills created; no profile skill goes into `.github/skills/`. |
+| `.jarvis/actors/skills/` | 16 files of the 11 profile skills created; no profile skill goes into `.github/skills/`. |
 | `.gitignore` | Additive entry `.jarvis/actors/` (Actor folder and shared skills are not versioned, per Setup). `.github/agents/*` and `.syspilot/stats/` are already ignored. |
 
 **Branches.** Integration branch `development`, release branch `main` (untouched). Create local `development` from `origin/development` (`7d91da9`), merge the Setup branch into it with history preserved, and resolve as agreed on 2026-12-31: delete `.github/agents/syspilot.cm.agent.md` and `.vscode/settings.json`, keep the 0.45.2 `package-lock.json`, keep main's three MCP servers in `.mcp.json` with `overridesBuiltInTool: true`. No push to any remote is part of this plan.
@@ -203,9 +203,25 @@ On 2026-12-31 the User selected all six profile Contracts for the plan. This sel
 
 ### Project Installation
 
+Executed `install_tool_dev.py` (sha256 `f830edd823820450479004f072d78a18d4291907d5bfb3f11550d8c86f6ec704`) after the User's check of the plan at `295da26`: 9 retained identical, 11 updated, 16 created, no blockers; post-run verification confirmed all 36 destinations match their sources. Committed outputs are in `e8f1441`; the 16 skill files (11 skills) under `.jarvis/actors/skills/` are ignored by the added `.gitignore` entry, as planned. Correction to the plan record: the profile ships 11 skills, not 12. `.syspilot/LICENSE` and `.github/instructions/contract-handling.instructions.md` are not ignored; `.github/agents/*`, `.jarvis/actors/` and `.syspilot/stats/` are. `.syspilot/project.toml` records v0.15.0 with `baseline_status = "preparing"`.
+
 ### Actors, Crew & Resources
 
+Created through `jarvis_core_createActor` without `initialMessage` or any explicit chat-open action; `jarvis.actors.openSessionOnCreate` is unchanged (not set in the User settings, package default `true`). Root: `Project Manager` (`.jarvis/actors/Project Manager`); `Research@Lab` (`.jarvis/actors/Lab/Research`, worktree `jarvis.worktrees/Lab`); in `jarvis.worktrees/Crew1`: `Architect@Crew1`, `Admin@Crew1`, `Developer@Crew1`, `Technical Writer@Crew1`, `Tester@Crew1`, `Quality@Crew1`. Root `Admin` was created by Bootstrap; its `context.md` is replaced by its rendered seed. Summaries are the pinned seeds with `docs/Jarvis Actors/<Role>.md`, `docs/Jarvis Contracts/index.md` and `docs/coding-guidelines.md` substituted and skill links `../skills` (root) or `../../skills` (crew); `jarvis_listActors` lists all nine Actors. No model lines were set and no other Actor's memory was touched.
+
+`git worktree list --porcelain` registers the main checkout, `jarvis.worktrees/Crew1` and `jarvis.worktrees/Lab`, both detached. Every Actor directory's enclosing toplevel is the main checkout, and `git check-ignore` confirms `.jarvis/actors/` ignores them; `.github/agents/*` is already ignored. Evidence limit: registration shows that Jarvis and Git know the Actors and worktrees, not that any Actor session has started.
+
+Resources declared and not acquired: `Crew1` (description names `/Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis.worktrees/Crew1`, that Project Manager holds the lock for the full Contract, and that Crew1 members never acquire `Crew1`), `development`, `main`, `release-slot`; none existed before.
+
+Environment: `jarvis.worktrees/Crew1/.venv` created with `uv venv --python /Users/HUB6ST6/.local/share/uv/python/cpython-3.13-macos-aarch64-none/bin/python3.13` and `uv pip install -r docs/requirements.txt` (PyPI, as authorized). A fresh process reports `/Users/HUB6ST6/Projects/GitHub/hubertusgbecker/jarvis.worktrees/Crew1/.venv/bin/python` 3.13.14, Sphinx 9.2.0, Sphinx-Needs 9.4.0. The main checkout has no new environment.
+
 ### Verification & Baseline
+
+- Source integrity: tag `v0.15.0` resolves through annotated tag `d99133111deef9c54979e249b1c0f14ba13ad526` to `805f89e4533a1d0b8b5e8eb96b19c40e4116752e`; pinned `LICENSE` equals the committed `.syspilot/LICENSE`.
+- Inventory: `install_tool_dev.py` verified 36 of 36 destinations against their sources; `git diff --name-status main..HEAD` shows only the two Setup records, the declared `.gitignore`, `.syspilot/project.toml`, instruction, registry and Contract outputs, and the skills are ignored by design (16 files, 11 skills).
+- Preservation: `docs/conf.py`, `docs/coding-guidelines.md`, `docs/requirements.txt`, `docs/Jarvis Ontology/`, `.syspilot/LICENSE` and the Admin, Project Manager, Quality and Technical Writer role cards are unchanged against `main`. No `<Project name>` or branch placeholder remains in the installed Contracts and role cards.
+- Documentation: `python -m sphinx -b html docs <temporary output> -W --keep-going -E -q` from the Crew1 interpreter against the main checkout exits 0 with a strict warning count of **0**. One earlier attempt reported a single intersphinx inventory fetch failure (`ProxyError` for `docs.python.org`); a direct `requests` call then succeeded and the identical command passed twice, so it is recorded as a transient network issue, not a documentation warning. A build without the intersphinx extension also reports 0 warnings.
+- Baseline: `.syspilot/project.toml` now has `baseline_status = "verified"` and agrees with this record.
 
 ### Integration & Crew1 Sync
 
