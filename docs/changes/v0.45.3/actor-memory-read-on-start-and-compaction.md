@@ -37,7 +37,7 @@
 
 | Resource | Held by | Status |
 |---|---|---|
-| Crew1 | Project Manager | held |
+| Crew1 | Project Manager | released at closure |
 | `development` | Project Manager | not held (acquired only for integration and push) |
 
 ## Intent
