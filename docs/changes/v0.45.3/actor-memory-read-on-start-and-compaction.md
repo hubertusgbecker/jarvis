@@ -4,7 +4,7 @@
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
 **Current responsibility:** Project Manager@<br>
-**Current blocker:** none<br>
+**Current blocker:** User decision: closure is held until the `syspilot.contract-statistics` skill is installed; it is not available in this checkout or in the user skill folders.<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
 **Branch:** feature/actor-memory-read-on-start-and-compaction<br>
@@ -29,6 +29,7 @@
 | 2026-12-31 | Quality@Crew1 | Tester@Crew1 | User Documentation `checked @ fae39ac`: re-checked the Technical Writer's review at 91a6525. Searched `docs/` (outside `docs/changes/`) and `README.md` for the old line-2 and "linked graph" wording: only the new spec and requirement text remains; user guides contain none. Strict Sphinx build exit 0. Acceptance Testing is next. |
 | 2026-12-31 | Tester@Crew1 | Quality@Crew1 | Acceptance Testing `done @ 25dd034`: targeted tests 35/35 re-run; full-suite gate `npx vitest run` gives 21 failures in 5 files (PIM mail discovery, coreApi worktree resolution, AHP worker stall, recorder build, entity-parity); the same 21 fail on base `bb1dc6b`, so they predate this Change. Walkthroughs (repeated Setup, learned content untouched, worktree absolute path, text consistency of the four wordings) found no gap. Quality checks the Goal. |
 | 2026-12-31 | Quality@Crew1 | Project Manager@ | User Validation `checked @ 8e153bb`: User validated in a running workspace (Actor re-read after manual `/compact`, line 2 refined wording). Integration & Closure is next. |
+| 2027-01-01 | Project Manager | User | Integration: squash-integrated into `development` as `13b2cf9` (feature tree verified identical) and pushed (`4eac054..13b2cf9`). Statistics skill `syspilot.contract-statistics` is not installed here; User chose to hold closure until it is installed. Crew1 lock is still held by Project Manager. |
 | 2026-12-31 | Architect@Crew1 | Developer@Crew1 | Design Review `checked @ fa3fa41`: row 1 (drop the on-demand clause) rejected, it fixes the link-depth ambiguity; row 2 (line 2 only) rejected, Oracle (2) needs the bundled bound; row 3 (extend `src/tests/actorAgent.test.ts`) accepted. Impact row for the test file corrected to "exists". Implementation is next. |
 
 ## Resources
