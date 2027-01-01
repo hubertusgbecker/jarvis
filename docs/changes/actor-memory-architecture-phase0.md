@@ -4,7 +4,7 @@
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
 **Current responsibility:** Project Manager<br>
-**Current blocker:** User release of `Intent & Release` (Operation Mode and scope below)<br>
+**Current blocker:** none<br>
 **Created:** 2027-01-02<br>
 **Assigned crew:** Crew1<br>
 **Branch:** feature/actor-memory-architecture-phase0<br>
@@ -17,12 +17,14 @@
 | 2027-01-02 | User | Project Manager | Assignment "Improve Persistent Actor Memory in Jarvis and Syspilot", `# Current Assignment`: execute Phase 0 only (architecture review and baseline; investigation and specification, no production code, no Git change, no Phase 1 without User approval). Jarvis side of the joint initiative; the Syspilot side runs under its own Contract through the Syspilot Project Manager. |
 | 2027-01-02 | User | Project Manager | Review of the draft (8 points: separate baseline evidence from missing measurements and loading reliability from token cost; generic Jarvis tool independent of Syspilot policy; legacy `context.md` migration through the tool; atomicity and concurrency guarantees stated separately; smallest provenance record and bypass detection; Design Review may not override fixed User decisions; Git scope limited to documentation integration; no scope expansion). Operation Mode `autonomous`. The form also ticked "probes allowed" while point 1 asks for separate approval before additional experiments; the stricter reading applies: no runtime probe without separate User approval. The Intent was not released yet. |
 | 2027-01-02 | Project Manager | User | Review points integrated into Intent, Oracle and the existing Goals (no new Goals or documents). Requests `Intent & Release`. |
+| 2027-01-02 | User | Project Manager | `Intent & Release` approved at a77b82da (Operation Mode `autonomous`, documentation-only scope, no runtime probe without separate approval, Jarvis pull request only after the User accepts the result). Crew1 lock acquired; feature branch created from a77b82da. |
+| 2027-01-02 | Project Manager | Architect@Crew1 | Architecture & Specification starts: `### Phase 0A Review`, `### Proposed Tool Contract`, baseline (evidence vs missing measurements). Read-only sources only. |
 
 ## Resources
 
 | Resource | Held by | Status |
 |---|---|---|
-| Crew1 | Project Manager | not held (acquired after release) |
+| Crew1 | Project Manager | held |
 | `development` | Project Manager | not held |
 
 ## Intent
@@ -35,7 +37,7 @@ Facts that differ from the assignment text are recorded, not silently adopted. K
 
 | Goal | Owner | Oracle | Checked by | Status |
 |---|---|---|---|---|
-| **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | open |
+| **Intent & Release** | Project Manager | Intent, Oracle, mode, and feature branch are recorded; User releases the Contract. | User | checked @ a77b82da |
 | **Architecture & Specification** | Architect | `### Phase 0A Review` and `### Proposed Tool Contract` meet Oracle (1) to (3), including the generic entry representation, legacy migration, the guarantee matrix (atomic replacement, revision check, in-process and cross-process concurrency, external editors, crash durability), provenance and bypass detection, and the separated baseline. Sources are read-only (repository, installed extension, existing logs). The Impact query and dispositions cover the Needs that describe Actor memory, the Actor agent line, and the `jarvis_core_*` tools; strict docs build passes. | Quality | open |
 | **Design Review** | Developer | `### Design Review` records up to 3 simpler alternatives to the proposed native tool with what each drops, and Architect records accept/reject decisions with reasons. Alternatives must not silently override fixed User decisions; an alternative without mandatory memory-tool usage may be evaluated only as a comparison and needs a separate User decision before adoption. The smallest implementation that satisfies the agreed requirements is preferred. | Architect | open |
 | **Infrastructure Impact** | Admin | `### Infrastructure & Tooling` documents the `actor-context` repository integration, the Actor folder mapping and recovery, and the single-process versus multi-process access question, from configuration and source only. Normal Git operations to manage and integrate this documentation-only Contract are permitted; changes to the Actor-memory repository configuration, layout, access rights, backup policy or retention policy are out of scope and none is proposed or made. | Quality | open |
