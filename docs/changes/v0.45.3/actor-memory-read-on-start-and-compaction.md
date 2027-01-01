@@ -1,10 +1,10 @@
 # Change Contract: actor-memory-read-on-start-and-compaction
 
-**Status:** active<br>
+**Status:** closed<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
 **Current responsibility:** Project Manager@<br>
-**Current blocker:** User decision: closure is held until the `syspilot.contract-statistics` skill is installed; it is not available in this checkout or in the user skill folders.<br>
+**Current blocker:** none<br>
 **Created:** 2026-12-31<br>
 **Assigned crew:** Crew1<br>
 **Branch:** feature/actor-memory-read-on-start-and-compaction<br>
@@ -30,6 +30,7 @@
 | 2026-12-31 | Tester@Crew1 | Quality@Crew1 | Acceptance Testing `done @ 25dd034`: targeted tests 35/35 re-run; full-suite gate `npx vitest run` gives 21 failures in 5 files (PIM mail discovery, coreApi worktree resolution, AHP worker stall, recorder build, entity-parity); the same 21 fail on base `bb1dc6b`, so they predate this Change. Walkthroughs (repeated Setup, learned content untouched, worktree absolute path, text consistency of the four wordings) found no gap. Quality checks the Goal. |
 | 2026-12-31 | Quality@Crew1 | Project Manager@ | User Validation `checked @ 8e153bb`: User validated in a running workspace (Actor re-read after manual `/compact`, line 2 refined wording). Integration & Closure is next. |
 | 2027-01-01 | Project Manager | User | Integration: squash-integrated into `development` as `13b2cf9` (feature tree verified identical) and pushed (`4eac054..13b2cf9`). Statistics skill `syspilot.contract-statistics` is not installed here; User chose to hold closure until it is installed. Crew1 lock is still held by Project Manager. |
+| 2027-01-01 | Project Manager | User | Closed. The skill was already installed in the shared Actor skills folder (`.jarvis/actors/skills/syspilot.contract-statistics`, identical to v0.15.0); statistics written to `.syspilot/stats/actor-memory-read-on-start-and-compaction-stat.md` (ignored, 362 calls, 224.1 AIU). Crew1 lock released. |
 | 2026-12-31 | Architect@Crew1 | Developer@Crew1 | Design Review `checked @ fa3fa41`: row 1 (drop the on-demand clause) rejected, it fixes the link-depth ambiguity; row 2 (line 2 only) rejected, Oracle (2) needs the bundled bound; row 3 (extend `src/tests/actorAgent.test.ts`) accepted. Impact row for the test file corrected to "exists". Implementation is next. |
 
 ## Resources
@@ -77,7 +78,7 @@ model) are measured by the Syspilot Tester and are not part of this Oracle.
 | **User Documentation** | Technical Writer | Affected guides and available documentation links are coherent, reviewed, and build cleanly. | Quality | checked @ fae39ac |
 | **Acceptance Testing** | Tester | Domain checks, adversarial unautomated-behavior walkthroughs, and one full-suite gate prove the outcome. | Quality | checked @ 25dd034 |
 | **User Validation** | Quality | Observable outcome is presented from the crew worktree and accepted directly by User. | User | checked @ 8e153bb |
-| **Integration & Closure** | Project Manager | All other active Goals are checked; feature is squash-integrated, pushed, statistics recorded, and locks released. | — | open |
+| **Integration & Closure** | Project Manager | All other active Goals are checked; feature is squash-integrated, pushed, statistics recorded, and locks released. | — | checked @ 13b2cf9 |
 
 ## Records
 
