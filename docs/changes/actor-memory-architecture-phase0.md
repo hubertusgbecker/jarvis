@@ -1,9 +1,9 @@
 # Change Contract: actor-memory-architecture-phase0
 
-**Status:** active<br>
+**Status:** closed<br>
 **Definitions:** `docs/Jarvis Contracts/change.md`. Read it first; this Contract applies.<br>
 **Contract owner:** Project Manager<br>
-**Current responsibility:** Project Manager@<br>
+**Current responsibility:** User<br>
 **Current blocker:** none<br>
 **Created:** 2027-01-02<br>
 **Assigned crew:** Crew1<br>
@@ -117,13 +117,14 @@
 | 2027-01-02 | Quality@Crew1 | Project Manager@ | Architecture & Specification `checked @ 8e6d05ac` (v0.18, hash `ba96fc11…9b6b`; the label-only successor of `6bc1b36e`, which the PM asked to check, with no content change) and Infrastructure Impact `checked @ a5fff822` (re-confirmed), together at HEAD 87741140: equal-size reading attributed to the Project Manager; §8 next-write rule (not larger: reductions or equal size); §6a heading v0.18; exactly one disposition per line (drop removed, seed byte-preserved); separator blank line distinguished from preserved seed and counted; option-B scenarios present; Infrastructure unchanged since a5fff822; strict Sphinx build exit 0 at HEAD. Current responsibility is Project Manager@. |
 | 2027-01-02 | Project Manager@ | Quality@Crew1 | Joint Agreement (Phase 0C) `done @ 0ee7ec65`. Shared tool contract v0.18 (`8e6d05ac`, SHA-256 `ba96fc112d4e2225231cc3009b596b48edd00616a06c749ed2ac905305099b6b`) confirmed by both Project Managers and Architect@Crew2; Syspilot position and pin at `94143a57` (Syspilot repository, Crew2 worktree). Quality: (1) check the cross-Contract pin (both Contracts name the same path, commit and hash); (2) record User Validation: the User approved the recommendation and decided the changes on 2027-01-02 (Phase 0C approval, option B), authorized completion of both Contracts, the release of the Crew locks and the two documentation-only pull requests, and did NOT authorize Phase 1 (`### User Decision on Phase 0C`); (3) then hand back to the Project Manager for Integration & Closure. |
 | 2027-01-02 | Quality@Crew1 | Project Manager@ | Joint Agreement pin and User Validation `checked @ 72cc4970`: pin verified read-only in the Syspilot repository: Contract at `94143a57` (branch `change/actor-memory-architecture-phase0`) names `docs/changes/actor-memory-architecture-phase0.evidence/memory-tool-contract.md`, v0.18 at `8e6d05ac`, SHA-256 `ba96fc112d4e2225231cc3009b596b48edd00616a06c749ed2ac905305099b6b`; the Jarvis file at `8e6d05ac` hashes to the same value; the Jarvis Contract names the same path, commit and hash. User Validation: the User decisions of 2027-01-02 are recorded in `### User Decision on Phase 0C` (Phase 0C approval, option B, completion authorized, Phase 1 not authorized). Strict Sphinx build exit 0 at HEAD 87741140. Integration & Closure is the Project Manager's. |
+| 2027-01-02 | Project Manager | User | Closed. Squash-integrated into `development` as `abcefcb1` (three files under `docs/changes/`, no production code; strict Sphinx build exit 0); statistics written to `.syspilot/stats/actor-memory-architecture-phase0-stat.md` (ignored by Git; 6 actors, 1364 model calls, about 3783 AIU, 109 minutes wall clock); Crew1 and `development` released. The User authorized the documentation-only pull request on 2027-01-02; Phase 1 is not authorized. The shared tool contract is v0.18 at `8e6d05ac` (hash `ba96fc112d4e2225231cc3009b596b48edd00616a06c749ed2ac905305099b6b`); the integrated content is identical, the reference is reconciled by the path and the hash. |
 
 ## Resources
 
 | Resource | Held by | Status |
 |---|---|---|
-| Crew1 | Project Manager | held |
-| `development` | Project Manager | not held |
+| Crew1 | Project Manager | released at closure |
+| `development` | Project Manager | released at closure |
 
 ## Intent
 
@@ -142,9 +143,9 @@ Facts that differ from the assignment text are recorded, not silently adopted. K
 | **Implementation** | Developer | n/a (Phase 0 produces no production code). | — | n/a (investigation and specification only) |
 | **User Documentation** | Technical Writer | n/a (no user-facing documentation changes in Phase 0). | — | n/a (no product change) |
 | **Acceptance Testing** | Tester | Walks through the review as an adversary: every claim has a source or an `unverified` mark; the failure scenarios of the assignment (section 18.2) are mapped to the proposed contract and to the guarantee matrix; the baseline records existing evidence and missing measurements separately without new runtime probes; any proposed experiment lists cost and acceptance criteria and is marked as awaiting User approval; `git diff` contains only allowed files. | Quality | checked @ 50da9e7c |
-| **Joint Agreement (Phase 0C)** | Project Manager | `### Joint Recommendation` answers the four questions and records the Syspilot review result and its agreed or open points, exchanged through the Syspilot Project Manager (its Contract owns its side). | User | done @ 0ee7ec65 |
+| **Joint Agreement (Phase 0C)** | Project Manager | `### Joint Recommendation` answers the four questions and records the Syspilot review result and its agreed or open points, exchanged through the Syspilot Project Manager (its Contract owns its side). | User | checked @ 72cc4970 (User approval and decisions of 2027-01-02, `### User Decision on Phase 0C`) |
 | **User Validation** | Quality | The User reads the joint recommendation and decides: proceed with the proposed MVP, reduce or revise it, or stop. | User | checked @ 72cc4970 |
-| **Integration & Closure** | Project Manager | All other active Goals are checked; the documentation change is squash-integrated, pushed, statistics recorded, and locks released; the upstream pull request contains only the Contract and is opened only with User approval. | — | open |
+| **Integration & Closure** | Project Manager | All other active Goals are checked; the documentation change is squash-integrated, pushed, statistics recorded, and locks released; the upstream pull request contains only the Contract and is opened only with User approval. | — | checked @ abcefcb1 |
 
 ## Records
 
